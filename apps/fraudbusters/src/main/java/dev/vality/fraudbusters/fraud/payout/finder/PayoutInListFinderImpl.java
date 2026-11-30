@@ -15,6 +15,7 @@ import dev.vality.fraudbusters.util.TimestampUtil;
 import dev.vality.fraudo.finder.InListFinder;
 import dev.vality.fraudo.model.Pair;
 import lombok.RequiredArgsConstructor;
+import org.apache.thrift.TException;
 import org.springframework.util.StringUtils;
 
 import java.time.Instant;
@@ -62,19 +63,12 @@ public class PayoutInListFinderImpl implements InListFinder<PayoutModel, PayoutC
                 if (from.isAfter(now) || !to.isAfter(now) || !from.isBefore(to)) {
                     continue;
                 }
-                List<FieldModel> scope = new ArrayList<>();
-                if (StringUtils.hasText(model.getPartyId())) {
-                    scope.add(historyFieldResolver.resolve(PayoutCheckedField.PARTY_ID, model));
-                }
-                if (StringUtils.hasText(model.getWalletId())) {
-                    scope.add(historyFieldResolver.resolve(PayoutCheckedField.WALLET_ID, model));
-                }
                 Integer count = history.countOperationByFieldWithGroupBy(
                         historyFieldResolver.resolve(field.getFirst()),
                         field.getSecond(),
                         from.toEpochMilli(),
                         now.toEpochMilli(),
-                        scope
+                        countScope(field, model)
                 );
                 if (count + 1 <= info.getCount()) {
                     return true;
@@ -84,6 +78,30 @@ public class PayoutInListFinderImpl implements InListFinder<PayoutModel, PayoutC
         } catch (Exception e) {
             throw new RuleFunctionException(e);
         }
+    }
+
+    private List<FieldModel> countScope(Pair<PayoutCheckedField, String> field, PayoutModel model)
+            throws TException {
+        List<FieldModel> scope = new ArrayList<>();
+        if (isGlobalGreyRow(field)) {
+            return scope;
+        }
+        if (StringUtils.hasText(model.getPartyId())) {
+            scope.add(historyFieldResolver.resolve(PayoutCheckedField.PARTY_ID, model));
+        }
+        if (StringUtils.hasText(model.getWalletId())) {
+            scope.add(historyFieldResolver.resolve(PayoutCheckedField.WALLET_ID, model));
+        }
+        return scope;
+    }
+
+    private boolean isGlobalGreyRow(Pair<PayoutCheckedField, String> field) throws TException {
+        var result = lists.getRowInfo(new Row()
+                .setId(IdInfo.payout_id(new PayoutId()))
+                .setListType(ListType.grey)
+                .setListName(field.getFirst().name())
+                .setValue(field.getSecond()));
+        return result.isSetRowInfo() && result.getRowInfo().isSetCountInfo();
     }
 
     private boolean isInList(List<Pair<PayoutCheckedField, String>> fields, PayoutModel model, ListType type) {

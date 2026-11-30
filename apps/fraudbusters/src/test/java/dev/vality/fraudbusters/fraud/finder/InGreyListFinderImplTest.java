@@ -2,9 +2,12 @@ package dev.vality.fraudbusters.fraud.finder;
 
 import dev.vality.damsel.wb_list.CountInfo;
 import dev.vality.damsel.wb_list.Result;
+import dev.vality.damsel.wb_list.Row;
 import dev.vality.damsel.wb_list.RowInfo;
 import dev.vality.damsel.wb_list.WbListServiceSrv;
+import dev.vality.fraudbusters.constant.EventField;
 import dev.vality.fraudbusters.fraud.constant.PaymentCheckedField;
+import dev.vality.fraudbusters.fraud.model.FieldModel;
 import dev.vality.fraudbusters.fraud.model.PaymentModel;
 import dev.vality.fraudbusters.fraud.payment.finder.PaymentInListFinderImpl;
 import dev.vality.fraudbusters.fraud.payment.resolver.DatabasePaymentFieldResolver;
@@ -24,6 +27,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -104,5 +108,53 @@ public class InGreyListFinderImplTest {
         );
 
         assertTrue(inList);
+    }
+
+    @Test
+    void globalGreyRowCountsAcrossAllPayments() throws TException {
+        when(wbListServiceSrv.getRowInfo(any())).thenReturn(activeCountInfo(5L));
+        when(analyticRepository.countOperationByFieldWithGroupBy(anyString(), any(), anyLong(), anyLong(), anyList()))
+                .thenReturn(4);
+
+        assertTrue(inGreyListFinder.findInGreyList(
+                List.of(new Pair<>(PaymentCheckedField.CARD_TOKEN, VALUE)), paymentModel()));
+
+        verify(analyticRepository).countOperationByFieldWithGroupBy(
+                anyString(), eq(VALUE), anyLong(), anyLong(), eq(List.of()));
+    }
+
+    @Test
+    void partyGreyRowCountsWithinPartyAndShop() throws TException {
+        when(wbListServiceSrv.getRowInfo(argThat(row -> row != null && isGlobal(row)))).thenReturn(new Result());
+        when(wbListServiceSrv.getRowInfo(argThat(row -> row != null && !isGlobal(row))))
+                .thenReturn(activeCountInfo(5L));
+        when(analyticRepository.countOperationByFieldWithGroupBy(anyString(), any(), anyLong(), anyLong(), anyList()))
+                .thenReturn(4);
+
+        assertTrue(inGreyListFinder.findInGreyList(
+                List.of(new Pair<>(PaymentCheckedField.CARD_TOKEN, VALUE)), paymentModel()));
+
+        verify(analyticRepository).countOperationByFieldWithGroupBy(anyString(), eq(VALUE), anyLong(), anyLong(),
+                eq(List.of(new FieldModel(EventField.partyId.name(), PARTY_ID),
+                        new FieldModel(EventField.shopId.name(), SHOP_ID))));
+    }
+
+    private static boolean isGlobal(Row row) {
+        return row.getId().getPaymentId().getPartyId() == null && row.getId().getPaymentId().getShopId() == null;
+    }
+
+    private static Result activeCountInfo(long count) {
+        Instant now = Instant.now();
+        return new Result().setRowInfo(RowInfo.count_info(new CountInfo()
+                .setCount(count)
+                .setTimeToLive(now.plusSeconds(10L).toString())
+                .setStartCountTime(now.toString())));
+    }
+
+    private static PaymentModel paymentModel() {
+        PaymentModel paymentModel = new PaymentModel();
+        paymentModel.setPartyId(PARTY_ID);
+        paymentModel.setShopId(SHOP_ID);
+        return paymentModel;
     }
 }

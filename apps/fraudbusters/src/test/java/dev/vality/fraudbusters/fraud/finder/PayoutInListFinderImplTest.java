@@ -94,9 +94,23 @@ class PayoutInListFinderImplTest {
         assertEquals(List.of(new FieldModel("partyId", "synthetic-party"),
                 new FieldModel("walletId", "synthetic-wallet")), scope.getValue());
         var row = ArgumentCaptor.forClass(Row.class);
-        verify(lists, times(2)).getRowInfo(row.capture());
-        assertEquals(ListType.grey, row.getValue().getListType());
-        assertEquals("synthetic-wallet", row.getValue().getId().getPayoutId().getWalletId());
+        verify(lists, times(4)).getRowInfo(row.capture());
+        var scoped = row.getAllValues().stream().filter(value -> !isGlobal(value)).toList();
+        assertEquals(2, scoped.size());
+        assertEquals(ListType.grey, scoped.get(0).getListType());
+        assertEquals("synthetic-wallet", scoped.get(0).getId().getPayoutId().getWalletId());
+    }
+
+    @Test
+    void globalGreyRowCountsAcrossAllPayouts() throws Exception {
+        when(lists.getRowInfo(any())).thenReturn(countInfo("2025-12-31T12:00:00Z", "2026-01-02T12:00:00Z", 3));
+        when(history.countOperationByFieldWithGroupBy(anyString(), any(), anyLong(), anyLong(), anyList()))
+                .thenReturn(2);
+
+        assertTrue(greyFinder.findInGreyList(List.of(new Pair<>(CARD_TOKEN, "synthetic-card")), payout()));
+
+        verify(history).countOperationByFieldWithGroupBy(eq("cardToken"), eq("synthetic-card"),
+                anyLong(), anyLong(), eq(List.of()));
     }
 
     @Test
@@ -155,11 +169,20 @@ class PayoutInListFinderImplTest {
     }
 
     private void greyRow(String start, String timeToLive, int count) throws TException {
-        when(lists.getRowInfo(any())).thenReturn(new Result()
-                .setRowInfo(RowInfo.count_info(new CountInfo()
-                        .setStartCountTime(start)
-                        .setTimeToLive(timeToLive)
-                        .setCount(count))));
+        when(lists.getRowInfo(argThat(row -> row != null && isGlobal(row)))).thenReturn(new Result());
+        when(lists.getRowInfo(argThat(row -> row != null && !isGlobal(row))))
+                .thenReturn(countInfo(start, timeToLive, count));
+    }
+
+    private static Result countInfo(String start, String timeToLive, int count) {
+        return new Result().setRowInfo(RowInfo.count_info(new CountInfo()
+                .setStartCountTime(start)
+                .setTimeToLive(timeToLive)
+                .setCount(count)));
+    }
+
+    private static boolean isGlobal(Row row) {
+        return !row.getId().getPayoutId().isSetPartyId() && !row.getId().getPayoutId().isSetWalletId();
     }
 
     private PayoutModel payout() {

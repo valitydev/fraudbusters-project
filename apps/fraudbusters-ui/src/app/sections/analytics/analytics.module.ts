@@ -19,6 +19,7 @@ import { SharedPipesModule } from '../../shared/pipes';
 import { ArraySortPipe } from '../../shared/pipes/sort-by-field.pipe';
 import { FraudSummaryListModule } from './components/base/components/fraud-summary-list';
 import { BaseAnalyticsSearchComponent } from './components/base/components/search/base-analytics-search.component';
+import { ChaseLoaderComponent } from './components/base/components/search/chase-loader/chase-loader.component';
 import { BaseAnalyticsUtilService } from './components/base/services/base-analytics-util.service';
 import { BaseAnalyticsService } from './components/base/services/base-analytics.service';
 import { DateTimeRangeComponent } from '../../shared/components/datetime-range/datetime-range.component';
@@ -26,6 +27,7 @@ import { DateTimeRangeComponent } from '../../shared/components/datetime-range/d
 @NgModule({
     imports: [
         DateTimeRangeComponent,
+        ChaseLoaderComponent,
         AnalyticsRoutingModule,
         CommonModule,
         MatButtonModule,

@@ -62,6 +62,7 @@ export class ListRowsFormComponent {
     readonly listTypes = this.payout ? [...MANUAL_LIST_TYPES, ListType.Naming] : MANUAL_LIST_TYPES;
     readonly scopeLabel = this.payout ? 'Wallet ID' : 'Shop ID';
     readonly scopeName = this.payout ? 'wallet' : 'shop';
+    readonly allScopeLabel = this.payout ? 'All payouts' : 'All payments';
     readonly labels = LIST_TYPE_LABELS;
     readonly listNames$: Observable<string[]>;
 

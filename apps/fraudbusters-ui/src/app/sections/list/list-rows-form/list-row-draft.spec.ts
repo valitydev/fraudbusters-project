@@ -14,8 +14,20 @@ describe('toListRow', () => {
         });
     });
 
-    it('requires list name, party and value', () => {
-        expect(toListRow(ListType.White, { ...base, value: ' ' })).toBe('List name, Party ID and Value are required.');
+    it('requires list name and value', () => {
+        expect(toListRow(ListType.White, { ...base, value: ' ' })).toBe('List name and Value are required.');
+    });
+
+    it('applies a row without a party across all payments, but not a shop without a party', () => {
+        const global = toListRow(ListType.Black, { ...base, partyId: ' ' });
+        if (typeof global === 'string') {
+            fail(global);
+            return;
+        }
+        expect(toPaymentCountInfo(global).listRecord.partyId).toBeUndefined();
+        expect(toListRow(ListType.Black, { ...base, partyId: '', scopeId: 'shop-1' })).toBe(
+            'A Shop ID requires a Party ID.'
+        );
     });
 
     it('needs a whole positive count and a valid window for grey rows', () => {

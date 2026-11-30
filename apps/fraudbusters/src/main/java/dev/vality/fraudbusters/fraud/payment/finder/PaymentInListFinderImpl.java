@@ -14,6 +14,7 @@ import dev.vality.fraudo.finder.InListFinder;
 import dev.vality.fraudo.model.Pair;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.thrift.TException;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
@@ -64,9 +65,12 @@ public class PaymentInListFinderImpl implements InListFinder<PaymentModel, Payme
             if (StringUtils.hasLength(value)) {
                 Row row = createRow(ListType.grey, partyId, shopId, field, value);
                 Result result = wbListServiceSrv.getRowInfo(row);
-                if (result.getRowInfo() != null && result.getRowInfo().isSetCountInfo()) {
+                if (hasCountInfo(result)) {
                     String resolveField = databasePaymentFieldResolver.resolve(field);
-                    return countLessThanWbList(partyId, shopId, value, result, resolveField);
+                    List<FieldModel> scope = isGlobalGreyRow(field, value)
+                            ? List.of()
+                            : createFieldModels(partyId, shopId);
+                    return countLessThanWbList(value, result, resolveField, scope);
                 }
             }
             return false;
@@ -82,16 +86,21 @@ public class PaymentInListFinderImpl implements InListFinder<PaymentModel, Payme
         return checkInList(fields, model, ListType.naming);
     }
 
+    private boolean isGlobalGreyRow(PaymentCheckedField field, String value) throws TException {
+        return hasCountInfo(wbListServiceSrv.getRowInfo(createRow(ListType.grey, null, null, field, value)));
+    }
+
+    private static boolean hasCountInfo(Result result) {
+        return result.getRowInfo() != null && result.getRowInfo().isSetCountInfo();
+    }
+
     @NotNull
     private Boolean countLessThanWbList(
-            String partyId,
-            String shopId,
             String value,
             Result result,
-            String resolveField) {
-        log.debug("countLessThanWbList partyId: {} shopId: {} value: {} result: {} resolveField: {}", partyId, shopId,
-                value, result, resolveField
-        );
+            String resolveField,
+            List<FieldModel> scope) {
+        log.debug("countLessThanWbList scope: {} result: {} resolveField: {}", scope, result, resolveField);
         RowInfo rowInfo = result.getRowInfo();
         String startCountTime = rowInfo.getCountInfo().getStartCountTime();
         String ttl = rowInfo.getCountInfo().getTimeToLive();
@@ -100,9 +109,7 @@ public class PaymentInListFinderImpl implements InListFinder<PaymentModel, Payme
         if (Instant.now().getEpochSecond() > to || from >= to) {
             return false;
         }
-        int currentCount = paymentRepository.countOperationByFieldWithGroupBy(resolveField, value, from, to,
-                createFieldModels(partyId, shopId)
-        );
+        int currentCount = paymentRepository.countOperationByFieldWithGroupBy(resolveField, value, from, to, scope);
         log.debug("countLessThanWbList currentCount: {} rowInfo: {}", currentCount, rowInfo);
         return currentCount + CURRENT_ONE <= rowInfo.getCountInfo().getCount();
     }

@@ -15,18 +15,25 @@ import java.util.Optional;
 public class ListRowValidator {
 
     public void validate(List<PaymentCountInfo> records) {
-        Optional<PaymentCountInfo> invalidData = records.stream()
-                .filter(this::isEmptyRequiredFields)
+        Optional<String> issue = records.stream()
+                .map(PaymentCountInfo::getListRecord)
+                .map(this::findIssue)
+                .flatMap(Optional::stream)
                 .findFirst();
-        if (invalidData.isPresent()) {
-            log.error("Has invalid data: {}", invalidData.get());
-            throw new SaveRowsException("Has invalid data: " + invalidData);
+        if (issue.isPresent()) {
+            log.error("Has invalid data: {}", issue.get());
+            throw new SaveRowsException("Has invalid data: " + issue.get());
         }
     }
 
-    private boolean isEmptyRequiredFields(PaymentCountInfo paymentCountInfo) {
-        PaymentListRecord listRecord = paymentCountInfo.getListRecord();
-        return !StringUtils.hasText(listRecord.getListName()) || !StringUtils.hasText(listRecord.getValue());
+    private Optional<String> findIssue(PaymentListRecord listRecord) {
+        if (!StringUtils.hasText(listRecord.getListName()) || !StringUtils.hasText(listRecord.getValue())) {
+            return Optional.of("list name and value are required");
+        }
+        if (StringUtils.hasText(listRecord.getShopId()) && !StringUtils.hasText(listRecord.getPartyId())) {
+            return Optional.of("shop id requires party id");
+        }
+        return Optional.empty();
     }
 
 }

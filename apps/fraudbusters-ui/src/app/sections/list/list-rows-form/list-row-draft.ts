@@ -45,17 +45,16 @@ function isoTime(value?: string): string | undefined {
 
 /**
  * Checks required values, scope and grey list windows before queuing a row.
- * Payout rows can apply across all parties, and their start time is optional.
  */
 export function toListRow(listType: ListType, fields: ListRowFields, payout = false): ListRowDraft | string {
     const listName = fields.listName?.trim() ?? '';
     const partyId = fields.partyId?.trim() ?? '';
     const value = fields.value?.trim() ?? '';
-    if (!listName || !value || (!payout && !partyId)) {
-        return payout ? 'List name and Value are required.' : 'List name, Party ID and Value are required.';
+    if (!listName || !value) {
+        return 'List name and Value are required.';
     }
-    if (payout && fields.scopeId?.trim() && !partyId) {
-        return 'A Wallet ID requires a Party ID.';
+    if (fields.scopeId?.trim() && !partyId) {
+        return payout ? 'A Wallet ID requires a Party ID.' : 'A Shop ID requires a Party ID.';
     }
     const row: ListRowDraft = { listType, listName, partyId, scopeId: fields.scopeId?.trim() || undefined, value };
     if (listType !== ListType.Grey) {
@@ -95,7 +94,12 @@ function countInfo(row: ListRowDraft): CountInfo | undefined {
 
 export function toPaymentCountInfo(row: ListRowDraft): PaymentCountInfo {
     return {
-        listRecord: { listName: row.listName, partyId: row.partyId, shopId: row.scopeId, value: row.value },
+        listRecord: {
+            listName: row.listName,
+            partyId: row.partyId || undefined,
+            shopId: row.scopeId,
+            value: row.value,
+        },
         countInfo: countInfo(row),
     };
 }

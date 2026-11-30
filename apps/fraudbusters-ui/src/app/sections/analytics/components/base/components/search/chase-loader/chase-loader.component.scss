@@ -1,0 +1,29 @@
+:host {
+    display: block;
+    overflow: hidden;
+    container-type: inline-size;
+}
+
+canvas {
+    display: block;
+    width: 220px;
+    height: 104px;
+    animation: chase-across 4.6s linear -1.05s infinite;
+}
+
+@keyframes chase-across {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(100cqw);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    canvas {
+        transform: translateX(calc(50cqw - 50%));
+        animation: none;
+    }
+}

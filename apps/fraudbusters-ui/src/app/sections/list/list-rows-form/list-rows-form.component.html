@@ -73,23 +73,16 @@
                         <p>Entity type the value belongs to.</p>
                     </div>
                     <div class="field">
-                        <label for="row-party"
-                            >Party ID @if (payout) {
-                            <span class="optional">(optional)</span>
-                            }@if (!payout) {
-                            <span class="required" aria-hidden="true">*</span>
-                            }</label
-                        >
+                        <label for="row-party">Party ID <span class="optional">(optional)</span></label>
                         <input
                             class="fb-form-control fb-control-mono"
                             id="row-party"
                             formControlName="partyId"
                             type="text"
                             autocomplete="off"
-                            [required]="!payout"
                             placeholder="e.g. party-wb-id"
                         />
-                        <p>{{ payout ? 'Leave empty to apply across all payouts.' : 'Merchant identifier.' }}</p>
+                        <p>Leave empty to apply across all {{ payout ? 'payouts' : 'payments' }}.</p>
                     </div>
                     <div class="field">
                         <label for="row-scope">{{ scopeLabel }} <span class="optional">(optional)</span></label>
@@ -101,7 +94,7 @@
                             autocomplete="off"
                             [placeholder]="'e.g. ' + scopeName + '-wb-id'"
                         />
-                        <p>{{ payout ? 'A wallet requires a Party ID.' : 'Leave empty for the whole party.' }}</p>
+                        <p>Requires a Party ID. Leave empty for the whole party.</p>
                     </div>
                     <div class="field">
                         <label for="row-value">Value <span class="required" aria-hidden="true">*</span></label>
@@ -183,9 +176,7 @@
                 @if (csvOpen) {
                 <fb-csv-panel
                     [description]="
-                        'Upload files with List name, ' +
-                        (payout ? 'optional ' : '') +
-                        'Party ID, optional ' +
+                        'Upload files with List name, optional Party ID, optional ' +
                         scopeLabel +
                         ' and Value' +
                         (isGrey ? ', Count, Start and End time' : '') +
@@ -202,7 +193,7 @@
                     (append)="addCsvRows($event); csvTrigger.focus()"
                 >
                     <ng-template let-row>
-                        <code>{{ row.value }}</code> · {{ row.listName }} · {{ row.partyId || 'All payouts' }} ·
+                        <code>{{ row.value }}</code> · {{ row.listName }} · {{ row.partyId || allScopeLabel }} ·
                         {{ row.scopeId || (row.partyId ? 'Whole party' : '—') }}
                         @if (row.count) { · {{ row.count }} per window }
                     </ng-template>
@@ -255,7 +246,7 @@
                                 >
                             </td>
                             <td class="fb-catalog-mono">{{ row.listName }}</td>
-                            <td [class.fb-catalog-mono]="row.partyId">{{ row.partyId || 'All payouts' }}</td>
+                            <td [class.fb-catalog-mono]="row.partyId">{{ row.partyId || allScopeLabel }}</td>
                             <td [class.fb-catalog-mono]="row.scopeId">
                                 {{ row.scopeId || (row.partyId ? 'Whole party' : '—') }}
                             </td>
@@ -297,7 +288,7 @@
             <p aria-live="polite">
                 @if (draftStarted && !draftRow) {
                 {{ $any(draft) }}
-                } @else { @if (!createCount) { Enter List name{{ payout ? '' : ', Party ID' }} and Value{{
+                } @else { @if (!createCount) { Enter List name and Value{{
                     isGrey ? (payout ? ', Count and End time' : ', Count and the window') : ''
                 }}, or import rows from CSV. } @if (createCount) { {{ createCount }}
                 {{ createCount === 1 ? 'row' : 'rows' }} ready to create. } }
