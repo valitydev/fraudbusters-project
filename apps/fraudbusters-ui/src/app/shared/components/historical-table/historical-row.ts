@@ -218,7 +218,10 @@ export function refundRow(refund: Refund, index: number): HistoricalRow<Refund> 
     };
 }
 
-export function chargebackRow(chargeback: Chargeback & { cardToken?: string }, index: number): HistoricalRow<Chargeback> {
+export function chargebackRow(
+    chargeback: Chargeback & { cardToken?: string },
+    index: number
+): HistoricalRow<Chargeback> {
     return {
         key: `${chargeback.id}#${index}`,
         id: chargeback.id ?? '',
