@@ -17,8 +17,8 @@ public class CachingConfig {
 
     @Value("${cache.expire-after-access-seconds:100}")
     private int expireAfterAccessSeconds;
-    @Value("${cache.inspect-user-expire-after-access-seconds:300}")
-    private int inspectUserExpireAfterAccessSeconds;
+    @Value("${cache.inspect-user-expire-after-write-seconds:${cache.inspect-user-expire-after-access-seconds:300}}")
+    private int inspectUserExpireAfterWriteSeconds;
 
     @Bean
     @Primary
@@ -37,7 +37,7 @@ public class CachingConfig {
         cacheManager.setCaffeine(Caffeine.newBuilder()
                 .initialCapacity(100)
                 .maximumSize(1000)
-                .expireAfterAccess(inspectUserExpireAfterAccessSeconds, TimeUnit.SECONDS));
+                .expireAfterWrite(inspectUserExpireAfterWriteSeconds, TimeUnit.SECONDS));
         return cacheManager;
     }
 }

@@ -51,7 +51,7 @@ spring:
       spec: maximumSize=500,expireAfterAccess=100s
 cache:
   expire-after-access-seconds: 100
-  inspect-user-expire-after-access-seconds: 300
+  inspect-user-expire-after-write-seconds: 300
 
 kafka:
   historical.listener:
