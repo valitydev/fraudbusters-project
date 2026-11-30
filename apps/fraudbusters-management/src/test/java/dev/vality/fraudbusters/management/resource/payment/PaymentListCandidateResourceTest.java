@@ -168,14 +168,14 @@ class PaymentListCandidateResourceTest {
     void insertListCandidates() throws Exception {
         String cardToken = "test-card-token_1";
         var withToken = TestObjectFactory.testChargeback()
-                .paymentTool(new BankCard().setToken(cardToken).toString());
-        var withoutToken = TestObjectFactory.testChargeback()
-                .paymentTool(new BankCard().toString());
+                .cardToken(cardToken);
+        var withoutToken = TestObjectFactory.testChargeback();
         var blankToken = TestObjectFactory.testChargeback()
-                .paymentTool(new BankCard().setToken(" ").toString());
-        var withoutPaymentTool = TestObjectFactory.testChargeback();
+                .cardToken(" ");
+        var tokenOnlyInPaymentTool = TestObjectFactory.testChargeback()
+                .paymentTool(new BankCard().setToken("payment-tool-token").toString());
         var request = new WbListCandidatesRequest()
-                .records(List.of(withToken, withoutToken, blankToken, withoutPaymentTool));
+                .records(List.of(withToken, withoutToken, blankToken, tokenOnlyInPaymentTool));
         when(wbListCandidateService.sendToCandidate(anyList())).thenReturn("batch-key");
 
         this.mockMvc.perform(post("/payments-lists/candidates")
