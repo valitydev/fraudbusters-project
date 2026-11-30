@@ -4,11 +4,19 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 
+import { LoadOnScrollDirective } from '../../directives/load-on-scroll.directive';
 import { CatalogSearchComponent } from '../catalog-search/catalog-search.component';
 
 @Component({
     selector: 'fb-catalog-panel',
-    imports: [NgTemplateOutlet, MatButtonModule, MatProgressBarModule, MatSelectModule, CatalogSearchComponent],
+    imports: [
+        NgTemplateOutlet,
+        MatButtonModule,
+        MatProgressBarModule,
+        MatSelectModule,
+        CatalogSearchComponent,
+        LoadOnScrollDirective,
+    ],
     templateUrl: 'catalog-panel.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })

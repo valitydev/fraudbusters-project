@@ -24,13 +24,12 @@
         </div>
     </div>
     <ng-content></ng-content>
-    @if (summaryInFooter && visible && !failed) {
+    @if (!paginated && (continuationAvailable ?? visible < count)) {
+    <div [fbLoadOnScroll]="visible" [enabled]="!busy && !failed" (loadNextPage)="more.emit()"></div>
+    } @if (summaryInFooter && visible && !failed) {
     <footer class="table-footer">
         <ng-container *ngTemplateOutlet="summary"></ng-container>
-        <ng-container *ngTemplateOutlet="loadMore"></ng-container>
     </footer>
-    } @if (!summaryInFooter) {
-    <ng-container [ngTemplateOutlet]="loadMore"></ng-container>
     } @if (busy) {
     <mat-progress-bar mode="indeterminate" [attr.aria-label]="'Loading ' + itemName"></mat-progress-bar>
     } @if (failed) {
@@ -51,10 +50,5 @@
         {{ (continuationAvailable === undefined ? count : visible) === 1 ? singularItemName ?? itemName : itemName }}
         @if ((total ?? null) !== null && total !== count) { ({{ total }} total) }
     </span>
-    }
-</ng-template>
-<ng-template #loadMore>
-    @if (!paginated && (continuationAvailable ?? visible < count) && !failed) {
-    <button class="load-more" mat-button type="button" [disabled]="busy" (click)="more.emit()">Show more</button>
     }
 </ng-template>

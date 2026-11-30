@@ -1,4 +1,5 @@
 {
     "fbManagementEndpoint": "https://api.empayre.com/fb-management/v1",
-    "pageSize": 100
+    "pageSize": 20,
+    "notificationChannelLimit": 100
 }

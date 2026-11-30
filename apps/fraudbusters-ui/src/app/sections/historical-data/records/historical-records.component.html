@@ -65,12 +65,11 @@
             (rowToggle)="toggle($event)"
             (toggleAll)="toggleAll($event)"
         ></fb-historical-table>
+        } @if (continuationId) {
+        <div [fbLoadOnScroll]="continuationId" [enabled]="!busy && !failed" (loadNextPage)="more()"></div>
         } @if (rows.length) {
         <footer class="table-footer">
             <span>Times in your time zone · open a row for its details</span>
-            @if (continuationId) {
-            <button class="load-more" mat-button type="button" [disabled]="busy" (click)="more()">Show more</button>
-            }
         </footer>
         } @if (busy) {
         <mat-progress-bar mode="indeterminate" [attr.aria-label]="'Loading ' + kind.title"></mat-progress-bar>

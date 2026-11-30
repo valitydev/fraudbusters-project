@@ -56,10 +56,7 @@ export class PeriodicalNotificationComponent {
         this.archiveNotificationService.archiveNotification({ ...notification });
     }
 
-    fetchMore(rows: Notification[]): void {
-        this.fetchNotificationsService.fetchMore({
-            searchValue: this.searchValue,
-            lastId: String(rows[rows.length - 1].id),
-        });
+    fetchMore(): void {
+        this.fetchNotificationsService.fetchMore();
     }
 }

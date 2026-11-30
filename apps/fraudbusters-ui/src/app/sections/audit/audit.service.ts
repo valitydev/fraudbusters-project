@@ -3,43 +3,40 @@ import { Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { BehaviorSubject, combineLatest, Observable, of, ReplaySubject, Subject } from 'rxjs';
-import { catchError, debounceTime, finalize, map, scan, switchMap, tap } from 'rxjs/operators';
+import { catchError, debounceTime, finalize, map, startWith, switchMap, tap } from 'rxjs/operators';
 
 import { Filter } from './model/filter';
-import { Log } from './model/log';
 import { AuditRemoteService } from '../../api/audit';
+import { CommandAudit } from '../../api/fb-management/swagger-codegen/model/commandAudit';
+import { ConfigService } from '../../config';
 import { DateFormat } from '../../shared/constants/date-format';
 import { SortOrder } from '../../shared/constants/sort-order';
 import { ErrorHandlerService } from '../../shared/services/utils/error-handler.service';
 
 @Injectable()
 export class AuditService {
-    searchFilter$ = new ReplaySubject<Filter>();
+    searchFilter$ = new ReplaySubject<Filter>(1);
     searchField$ = new Subject<string>();
 
     sort$ = new BehaviorSubject<SortOrder>(SortOrder.Desc);
-    last: Log;
-    loadMoreAction$ = new BehaviorSubject<boolean>(false);
+    loadMoreAction$ = new Subject<boolean>();
 
     commandsTypes$: Observable<string[]>;
     objectsTypes$: Observable<string[]>;
-    logs$: Observable<Log[]>;
+    logs$: Observable<CommandAudit[]>;
 
-    isLoadMore$ = new Observable<boolean>();
-    isLoadMoreSubject$ = new BehaviorSubject<boolean>(false);
+    isLoadMore$ = new BehaviorSubject<boolean>(false);
     inProgress$ = new BehaviorSubject<boolean>(false);
 
     count = 0;
-    isRefresh;
-
-    private readonly size = 10;
 
     constructor(
         private errorHandlerService: ErrorHandlerService,
         private snackBar: MatSnackBar,
         private auditRemoteService: AuditRemoteService,
         private router: Router,
-        public datepipe: DatePipe
+        public datepipe: DatePipe,
+        private config: ConfigService
     ) {
         this.commandsTypes$ = auditRemoteService.getCommandTypes();
         this.objectsTypes$ = auditRemoteService.getObjectTypes();
@@ -51,53 +48,53 @@ export class AuditService {
                     this.mergeQueryParam({
                         userId: value,
                     });
-                    this.isRefresh = true;
                 })
             )
             .subscribe();
 
-        this.sort$.subscribe(() => (this.isRefresh = true));
-        this.loadMoreAction$.subscribe(() => (this.isRefresh = false));
-        this.logs$ = combineLatest([this.searchFilter$, this.loadMoreAction$, this.sort$]).pipe(
-            switchMap((value) => {
-                this.inProgress$.next(true);
-                return this.auditRemoteService
-                    .findLogs({
-                        searchValue: value[0].user + '%',
-                        objectTypes: value[0].objectTypes,
-                        commandTypes: value[0].commandTypes,
-                        from: this.datepipe.transform(value[0].from, DateFormat._yyyyMMDdHHMmSs),
-                        to: this.datepipe.transform(value[0].to, DateFormat._yyyyMMDdHHMmSs),
-                        sortOrder: value[2],
-                        size: this.size,
-                        lastId: this.isLoadMore(value) ? this.last.id : null,
-                        sortFieldValue: this.isLoadMore(value) ? this.last.insertTime : null,
+        this.logs$ = combineLatest([this.searchFilter$, this.sort$]).pipe(
+            switchMap(([filter, sortOrder]) => {
+                let logs: CommandAudit[] = [];
+                return this.loadMoreAction$.pipe(
+                    startWith(false),
+                    switchMap((append) => {
+                        const last = append ? logs[logs.length - 1] : undefined;
+                        this.inProgress$.next(true);
+                        return this.auditRemoteService
+                            .findLogs({
+                                searchValue: filter.user + '%',
+                                objectTypes: filter.objectTypes,
+                                commandTypes: filter.commandTypes,
+                                from: this.datepipe.transform(filter.from, DateFormat._yyyyMMDdHHMmSs),
+                                to: this.datepipe.transform(filter.to, DateFormat._yyyyMMDdHHMmSs),
+                                sortOrder,
+                                size: this.config.pageSize,
+                                lastId: last?.id == null ? null : String(last.id),
+                                sortFieldValue: last?.insertTime == null ? null : String(last.insertTime),
+                            })
+                            .pipe(
+                                map(({ result, count }) => {
+                                    const page = result ?? [];
+                                    logs = last ? logs.concat(page) : page;
+                                    this.count = count;
+                                    this.isLoadMore$.next(page.length > 0 && logs.length < count);
+                                    return logs;
+                                }),
+                                catchError((error) => {
+                                    this.errorHandlerService.handleError(error, this.snackBar);
+                                    if (!last) {
+                                        logs = [];
+                                        this.count = 0;
+                                        this.isLoadMore$.next(false);
+                                    }
+                                    return of(logs);
+                                }),
+                                finalize(() => this.inProgress$.next(false))
+                            );
                     })
-                    .pipe(
-                        catchError((error) => {
-                            this.errorHandlerService.handleError(error, this.snackBar);
-                            return of(error);
-                        }),
-                        map((ref) => {
-                            this.last = ref.result ? ref.result[ref.result.length - 1] : [];
-                            this.count = ref.count;
-                            return { logs: ref.result, filter: value, count: ref.count };
-                        }),
-                        finalize(() => this.inProgress$.next(false))
-                    );
-            }),
-            scan((logs, result) => {
-                let logsRes;
-                if (result.filter[1] && !this.isRefresh) {
-                    logsRes = logs.concat(result.logs);
-                } else {
-                    logsRes = result.logs;
-                }
-                this.checkMore(logsRes);
-                return logsRes;
-            }, [])
+                );
+            })
         );
-        this.isLoadMore$ = this.isLoadMoreSubject$.pipe();
     }
 
     mergeQueryParam(params: Record<string, unknown>): void {
@@ -105,13 +102,5 @@ export class AuditService {
             queryParams: params,
             queryParamsHandling: 'merge',
         });
-    }
-
-    private isLoadMore(value: [Filter, boolean, SortOrder]): boolean {
-        return value[1] && !this.isRefresh && !!this.last;
-    }
-
-    private checkMore(logs: Log[]): void {
-        this.isLoadMoreSubject$.next(logs ? logs.length < this.count : false);
     }
 }

@@ -11,7 +11,6 @@ import { PartialFetcherContinuation } from '../../../shared/utils/partial-fetche
 
 export interface FetchNotificationsParams {
     searchValue?: string;
-    lastId?: string;
     size?: number;
 }
 
@@ -24,8 +23,11 @@ export class FetchNotificationsService extends PartialFetcherContinuation<Notifi
         super();
     }
 
-    protected fetch(params: FetchNotificationsParams, id?: string): Observable<FetchResultContinuation<Notification>> {
-        const { searchValue, size, lastId } = params;
+    protected fetch(
+        params: FetchNotificationsParams,
+        lastId?: string
+    ): Observable<FetchResultContinuation<Notification>> {
+        const { searchValue, size } = params;
         return this.notificationsService.getNotifications({
             searchValue: searchValue || '',
             size: size ? size : this.SIZE,

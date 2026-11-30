@@ -35,7 +35,7 @@ describe(PayoutSectionComponent.name, () => {
                 ]),
                 provideHttpClient(),
                 provideHttpClientTesting(),
-                { provide: ConfigService, useValue: { fbManagementEndpoint: '/management' } },
+                { provide: ConfigService, useValue: { fbManagementEndpoint: '/management', pageSize: 20 } },
             ],
         });
         const harness = await RouterTestingHarness.create('/payouts/lists/named');
@@ -43,6 +43,7 @@ describe(PayoutSectionComponent.name, () => {
         const metadata = http.expectOne('/management/payouts/catalog/lists/metadata');
         const named = http.expectOne((request) => request.url === '/management/payouts-lists/filter');
         expect(named.request.params.get('listType')).toBe('naming');
+        expect(named.request.params.get('size')).toBe('20');
         named.flush({ count: 0, result: [] });
         metadata.flush({
             counts: { black: 0, white: 0, grey: 0, named: 5 },
