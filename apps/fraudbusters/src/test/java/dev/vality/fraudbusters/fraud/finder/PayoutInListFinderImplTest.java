@@ -168,7 +168,6 @@ class PayoutInListFinderImplTest {
         assertThrows(RuleFunctionException.class, () -> greyFinder.findInGreyList(fields, payout()));
     }
 
-    /** A grey row on the payout's party and wallet; there is no global row for the value. */
     private void greyRow(String start, String timeToLive, int count) throws TException {
         when(lists.getRowInfo(argThat(row -> row != null && isGlobal(row)))).thenReturn(new Result());
         when(lists.getRowInfo(argThat(row -> row != null && !isGlobal(row))))

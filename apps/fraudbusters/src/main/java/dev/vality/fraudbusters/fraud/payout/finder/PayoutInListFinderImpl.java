@@ -80,10 +80,6 @@ public class PayoutInListFinderImpl implements InListFinder<PayoutModel, PayoutC
         }
     }
 
-    /**
-     * The lookup checks the global key before the party and wallet keys, so a global row is the one that matched
-     * whenever it exists. A global row limits payouts across all parties and wallets.
-     */
     private List<FieldModel> countScope(Pair<PayoutCheckedField, String> field, PayoutModel model)
             throws TException {
         List<FieldModel> scope = new ArrayList<>();

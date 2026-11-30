@@ -86,10 +86,6 @@ public class PaymentInListFinderImpl implements InListFinder<PaymentModel, Payme
         return checkInList(fields, model, ListType.naming);
     }
 
-    /**
-     * The lookup checks the global key before the party and shop keys, so a global row is the one that matched
-     * whenever it exists. A global row limits operations across all payments, not per party and shop.
-     */
     private boolean isGlobalGreyRow(PaymentCheckedField field, String value) throws TException {
         return hasCountInfo(wbListServiceSrv.getRowInfo(createRow(ListType.grey, null, null, field, value)));
     }

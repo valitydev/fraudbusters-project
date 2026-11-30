@@ -45,8 +45,6 @@ function isoTime(value?: string): string | undefined {
 
 /**
  * Checks required values, scope and grey list windows before queuing a row.
- * A row without a party applies across all payments or payouts; a shop or wallet needs a party.
- * Payout rows can leave the grey window start empty.
  */
 export function toListRow(listType: ListType, fields: ListRowFields, payout = false): ListRowDraft | string {
     const listName = fields.listName?.trim() ?? '';

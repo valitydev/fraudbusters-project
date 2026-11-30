@@ -26,7 +26,6 @@ public class ListRowValidator {
         }
     }
 
-    /** A record without a party applies to all payments; a shop is only matched together with its party. */
     private Optional<String> findIssue(PaymentListRecord listRecord) {
         if (!StringUtils.hasText(listRecord.getListName()) || !StringUtils.hasText(listRecord.getValue())) {
             return Optional.of("list name and value are required");
