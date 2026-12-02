@@ -6,7 +6,6 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { AnalyticsRoutingModule } from './analytics-routing.module';
 import { AnalyticsComponent } from './analytics.component';
@@ -35,7 +34,6 @@ import { DateTimeRangeComponent } from '../../shared/components/datetime-range/d
         MatProgressBarModule,
         ConfirmActionDialogModule,
         SharedPipesModule,
-        MatSnackBarModule,
         ReactiveFormsModule,
         MatNativeDateModule,
         MatSelectModule,

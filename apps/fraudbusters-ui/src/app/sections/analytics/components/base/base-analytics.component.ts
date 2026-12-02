@@ -1,13 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, DOCUMENT, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs/operators';
 
 import { ANALYTICS_OPERATION_LABELS } from './analytics-operation-labels';
-import { createAnalyticsReport } from './analytics-report';
-import { AnalyticsData, BaseAnalyticsService } from './services/base-analytics.service';
+import { BaseAnalyticsService } from './services/base-analytics.service';
 import { ANALYTICS_OPERATIONS, AnalyticsOperation, analyticsOperation } from '../../../../api/analytics';
 import { FraudResultSummary } from '../../../../api/fb-management/swagger-codegen/model/fraudResultSummary';
 
@@ -26,13 +24,9 @@ export class BaseAnalyticsComponent {
         { initialValue: analyticsOperation(this.route.snapshot.queryParamMap.get('operation')) }
     );
     readonly labels = computed(() => ANALYTICS_OPERATION_LABELS[this.operation()]);
-    readonly exporting = signal(false);
     readonly search = new FormControl('', { nonNullable: true });
     status = 'All';
     selectedRule: { template?: string; checkedRule?: string } | null = null;
-
-    private readonly document = inject(DOCUMENT);
-    private readonly snackBar = inject(MatSnackBar);
 
     constructor(private analytics: BaseAnalyticsService, private route: ActivatedRoute, private router: Router) {}
 
@@ -92,29 +86,5 @@ export class BaseAnalyticsComponent {
                 (!this.selectedRule || (this.isSelected(row) && row.status?.toLowerCase() === 'decline')) &&
                 `${row.template ?? ''} ${row.checkedRule ?? ''}`.toLowerCase().includes(query)
         );
-    }
-
-    async exportReport(data?: AnalyticsData): Promise<void> {
-        if (!data || this.exporting()) {
-            return;
-        }
-        this.exporting.set(true);
-        try {
-            const { fromTime, toTime } = data.parameters;
-            const blob = await createAnalyticsReport(data, this.visibleRows(data.summaries));
-            const url = URL.createObjectURL(blob);
-            const link = this.document.createElement('a');
-            link.href = url;
-            link.download = `analytics-${data.parameters.operation}-${fromTime.slice(0, 10)}-${toTime.slice(
-                0,
-                10
-            )}.xlsx`;
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 0);
-        } catch {
-            this.snackBar.open('Could not export the analytics report.', 'Dismiss', { duration: 4000 });
-        } finally {
-            this.exporting.set(false);
-        }
     }
 }
