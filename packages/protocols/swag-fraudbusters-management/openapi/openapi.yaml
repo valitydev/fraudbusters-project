@@ -272,6 +272,20 @@ paths:
     $ref: ./paths/analytics/fraud-payments/fraudPaymentsResults@summary.yaml
   /analytics/currencies:
     $ref: ./paths/analytics/currencies.yaml
+  /analytics/fraud-payouts/count:
+    $ref: ./paths/analytics/fraud-payouts/fraudPayouts@count.yaml
+  /analytics/fraud-payouts/blocked/count:
+    $ref: ./paths/analytics/fraud-payouts/blockedFraudPayouts@count.yaml
+  /analytics/fraud-payouts/blocked/sum:
+    $ref: ./paths/analytics/fraud-payouts/blockedFraudPayouts@sum.yaml
+  /analytics/fraud-payouts/blocked/count/ratio:
+    $ref: ./paths/analytics/fraud-payouts/blockedFraudPayouts@count@ratio.yaml
+  /analytics/fraud-payouts/scores/split-count/ratio:
+    $ref: ./paths/analytics/fraud-payouts/fraudPayoutsScores@split-count@ratio.yaml
+  /analytics/fraud-payouts/results/summary:
+    $ref: ./paths/analytics/fraud-payouts/fraudPayoutsResults@summary.yaml
+  /analytics/fraud-payouts/currencies:
+    $ref: ./paths/analytics/fraud-payouts/currencies.yaml
 
 servers:
   - url: 'https://fb-management:8080/fb-management/v1'
