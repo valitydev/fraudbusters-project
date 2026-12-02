@@ -13,10 +13,17 @@ describe('Analytics report', () => {
     };
     const accept: FraudResultSummary = { status: 'ACCEPT', summary: { sum: -1, count: 14, ratio: 0.875 } };
     const data: AnalyticsData = {
-        parameters: { fromTime: '2026-11-01 00:00:00', toTime: '2026-11-01 23:59:59', currency: 'RUB' },
+        parameters: {
+            operation: 'payouts',
+            fromTime: '2026-11-01 00:00:00',
+            toTime: '2026-11-01 23:59:59',
+            currency: 'RUB',
+            partyId: 'party-1',
+            scopeId: 'wallet-1',
+        },
         currency: 'RUB',
-        attempted: 16,
-        attemptedChange: -0.2,
+        checked: 16,
+        checkedChange: -0.2,
         blocked: 1,
         blockedAmount: 100,
         ratio: 0.0625,
@@ -49,6 +56,11 @@ describe('Analytics report', () => {
         ]);
         expect(breakdown[1][5]).toEqual(jasmine.objectContaining({ format: '0.00%' }));
         const metrics = overview.map(values);
+        expect(metrics).toContain(['Operations', 'Payouts']);
+        expect(metrics).toContain(['Party ID', 'party-1']);
+        expect(metrics).toContain(['Wallet ID', 'wallet-1']);
+        expect(metrics).toContain(['Checked payouts', 16]);
+        expect(metrics).toContain(['Blocked payouts', 1]);
         expect(metrics).toContain(['Change vs. previous period', -0.2]);
         expect(metrics).toContain(['=rule-template', 'Rule #0', 2]);
         expect(metrics).toContain(['00:00', 0.125, undefined]);

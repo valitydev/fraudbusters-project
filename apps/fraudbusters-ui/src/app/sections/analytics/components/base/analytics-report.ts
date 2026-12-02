@@ -1,5 +1,6 @@
 import type { Cell, Row, SheetData } from 'write-excel-file/universal';
 
+import { ANALYTICS_OPERATION_LABELS } from './analytics-operation-labels';
 import type { AnalyticsData } from './services/base-analytics.service';
 import type { FraudResultSummary } from '../../../../api/fb-management/swagger-codegen/model/fraudResultSummary';
 import { ruleLabel } from '../../../../shared/pipes/rule-label.pipe';
@@ -21,7 +22,8 @@ function breakdownMetric(value: number, format?: string): Cell {
 }
 
 export function analyticsReportSheets(data: AnalyticsData, rows: FraudResultSummary[]): SheetData[] {
-    const { fromTime, toTime, currency, merchantId, shopId, splitUnit } = data.parameters;
+    const { operation, fromTime, toTime, currency, partyId, scopeId, splitUnit } = data.parameters;
+    const labels = ANALYTICS_OPERATION_LABELS[operation];
     const breakdown: SheetData = [
         header('Status', 'Template', 'Checked rule', 'Sum', 'Count', 'Ratio'),
         ...rows.map(
@@ -38,17 +40,18 @@ export function analyticsReportSheets(data: AnalyticsData, rows: FraudResultSumm
 
     const overview: SheetData = [
         header('Report parameters', 'Value'),
+        [{ value: 'Operations' }, { value: labels.title }],
         [{ value: 'From (UTC)' }, { value: fromTime }],
         [{ value: 'To (UTC)' }, { value: toTime }],
         [{ value: 'Currency' }, { value: currency }],
-        [{ value: 'Merchant ID' }, { value: merchantId ?? '' }],
-        [{ value: 'Shop ID' }, { value: shopId ?? '' }],
+        [{ value: `${labels.party} ID` }, { value: partyId ?? '' }],
+        [{ value: `${labels.scope} ID` }, { value: scopeId ?? '' }],
         [{ value: 'Granularity' }, { value: splitUnit ?? '' }],
         [],
         header('Key metrics', 'Value'),
-        [{ value: 'Attempted payments' }, numberCell(data.attempted)],
-        [{ value: 'Change vs. previous period' }, numberCell(data.attemptedChange, PERCENT_FORMAT)],
-        [{ value: 'Blocked payments' }, numberCell(data.blocked)],
+        [{ value: `Checked ${labels.noun}` }, numberCell(data.checked)],
+        [{ value: 'Change vs. previous period' }, numberCell(data.checkedChange, PERCENT_FORMAT)],
+        [{ value: `Blocked ${labels.noun}` }, numberCell(data.blocked)],
         [{ value: 'Blocked share' }, numberCell(data.ratio, PERCENT_FORMAT)],
         [{ value: 'Blocked amount' }, numberCell(data.blockedAmount, AMOUNT_FORMAT)],
         [{ value: 'Decline decisions' }, numberCell(data.declineCount)],

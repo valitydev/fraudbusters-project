@@ -1,7 +1,7 @@
 package dev.vality.fraudbusters.management.service;
 
 import dev.vality.fraudbusters.management.domain.TimeSplitInfo;
-import dev.vality.fraudbusters.management.service.clickhouse.AnalyticsQuery;
+import dev.vality.fraudbusters.management.service.clickhouse.AnalyticsOperation;
 import dev.vality.fraudbusters.management.service.iface.BaseAnalyticsService;
 import dev.vality.fraudbusters.management.service.iface.SqlTimeSplitService;
 import dev.vality.fraudbusters.management.service.iface.WarehouseQueryService;
@@ -27,73 +27,65 @@ public class BaseAnalyticsServiceImpl implements BaseAnalyticsService {
     private final SqlTimeSplitService sqlTimeSplitService;
 
     @Override
-    public Integer getBlockedFraudPaymentsCount(Map<String, String> params) {
-        Query query = buildQuery(params, AnalyticsQuery.BLOCKED_FRAUD_PAYMENTS_COUNT);
-        Result result = warehouseQueryService.execute(query);
+    public Integer getBlockedCount(AnalyticsOperation operation, Map<String, String> params) {
+        Result result = execute(params, operation.getBlockedCountQuery());
         return ResultExtractorUtil.getIntegerField(result, COUNT);
     }
 
-    private Query buildQuery(Map<String, String> params, String statement) {
-        Query query = new Query();
-        query.setParams(params);
-        query.setStatement(statement);
-        return query;
-    }
-
     @Override
-    public Float getBlockedFraudPaymentsCountRatio(Map<String, String> params) {
-        Query query = buildQuery(params, AnalyticsQuery.BLOCKED_FRAUD_PAYMENTS_COUNT_RATIO);
-        Result result = warehouseQueryService.execute(query);
+    public Float getBlockedCountRatio(AnalyticsOperation operation, Map<String, String> params) {
+        Result result = execute(params, operation.getBlockedCountRatioQuery());
         return ResultExtractorUtil.getFloatField(result, RATIO);
     }
 
     @Override
-    public Float getBlockedFraudPaymentsSum(Map<String, String> params) {
-        Query query = buildQuery(params, AnalyticsQuery.BLOCKED_FRAUD_PAYMENTS_SUM);
-        Result result = warehouseQueryService.execute(query);
+    public Float getBlockedSum(AnalyticsOperation operation, Map<String, String> params) {
+        Result result = execute(params, operation.getBlockedSumQuery());
         return ResultExtractorUtil.getFloatField(result, SUM);
     }
 
     @Override
-    public Integer getFraudPaymentsCount(Map<String, String> params) {
-        Query query = buildQuery(params, AnalyticsQuery.FRAUD_PAYMENTS_COUNT);
-        Result result = warehouseQueryService.execute(query);
+    public Integer getCheckedCount(AnalyticsOperation operation, Map<String, String> params) {
+        Result result = execute(params, operation.getCheckedCountQuery());
         return ResultExtractorUtil.getIntegerField(result, COUNT);
     }
 
-
     @Override
-    public List<Map<String, String>> getFraudPaymentsResultsSummary(Map<String, String> params) {
-        Query query = buildQuery(params, AnalyticsQuery.FRAUD_PAYMENTS_RESULTS_SUMMARY);
-        Result result = warehouseQueryService.execute(query);
-        return result.getValues().stream()
-                .map(Row::getValues)
-                .collect(Collectors.toList());
+    public List<Map<String, String>> getResultsSummary(AnalyticsOperation operation, Map<String, String> params) {
+        return rows(execute(params, operation.getResultsSummaryQuery()));
     }
 
     @Override
-    public List<Map<String, String>> getFraudPaymentsScoreSplitCountRatio(Map<String, String> params,
-                                                                          SplitUnit splintUnit) {
-        TimeSplitInfo timeSplitInfo = sqlTimeSplitService.getSplitInfo(splintUnit);
+    public List<Map<String, String>> getScoreSplitCountRatio(AnalyticsOperation operation,
+                                                             Map<String, String> params,
+                                                             SplitUnit splitUnit) {
+        TimeSplitInfo timeSplitInfo = sqlTimeSplitService.getSplitInfo(splitUnit);
         String statement = String.format(
-                AnalyticsQuery.FRAUD_PAYMENTS_SCORE_SPLIT_COUNT_RATIO,
+                operation.getScoreSplitCountRatioQuery(),
                 timeSplitInfo.getStatement(),
                 timeSplitInfo.getTimeUnit()
         );
-        Query query = buildQuery(params, statement);
-        Result result = warehouseQueryService.execute(query);
-        return result.getValues().stream()
-                .map(Row::getValues)
-                .collect(Collectors.toList());
+        return rows(execute(params, statement));
     }
 
     @Override
-    public List<String> getCurrencies() {
-        Query query = buildQuery(null, AnalyticsQuery.CURRENCIES);
-        Result result = warehouseQueryService.execute(query);
-        return result.getValues().stream()
+    public List<String> getCurrencies(AnalyticsOperation operation) {
+        return execute(null, operation.getCurrenciesQuery()).getValues().stream()
                 .map(Row::getValues)
                 .flatMap(stringStringMap -> stringStringMap.values().stream())
+                .collect(Collectors.toList());
+    }
+
+    private Result execute(Map<String, String> params, String statement) {
+        Query query = new Query();
+        query.setParams(params);
+        query.setStatement(statement);
+        return warehouseQueryService.execute(query);
+    }
+
+    private List<Map<String, String>> rows(Result result) {
+        return result.getValues().stream()
+                .map(Row::getValues)
                 .collect(Collectors.toList());
     }
 }

@@ -21,7 +21,24 @@ public class QueryParamsToAnalyticParamsConverter {
                 FROM, fromTime,
                 TO, toTime,
                 CURRENCY, currency,
-                PARTY_ID, StringUtils.hasLength(merchantId) ? merchantId : ALL_MATCH_SYMBOL,
-                SHOP_ID, StringUtils.hasLength(shopId) ? shopId : ALL_MATCH_SYMBOL);
+                PARTY_ID, orAll(merchantId),
+                SHOP_ID, orAll(shopId));
+    }
+
+    public Map<String, String> convertPayout(String fromTime,
+                                             String toTime,
+                                             String currency,
+                                             String partyId,
+                                             String walletId) {
+        return Map.of(
+                FROM, fromTime,
+                TO, toTime,
+                CURRENCY, currency,
+                PARTY_ID, orAll(partyId),
+                WALLET_ID, orAll(walletId));
+    }
+
+    private String orAll(String value) {
+        return StringUtils.hasLength(value) ? value : ALL_MATCH_SYMBOL;
     }
 }

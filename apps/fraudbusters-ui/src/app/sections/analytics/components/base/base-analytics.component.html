@@ -7,8 +7,25 @@
                 <span class="utc-badge"><span aria-hidden="true"></span>UTC+00:00</span>
             </div>
             <p class="fb-page-subtitle">
-                Track payments blocked in processing and the fraud rules behind decline decisions.
+                Track {{ labels().noun }} declined by fraud rules and the rules behind these decisions.
             </p>
+        </div>
+        <div class="fb-switch operation-switch" role="radiogroup" aria-label="Operations">
+            <span class="fb-switch-label">Operations</span>
+            @for (option of operations; track option) {
+            <button
+                type="button"
+                role="radio"
+                class="fb-switch-option"
+                [attr.aria-checked]="operation() === option"
+                (click)="setOperation(option)"
+            >
+                <mat-icon aria-hidden="true">{{
+                    option === 'payouts' ? 'account_balance_wallet' : 'payments'
+                }}</mat-icon>
+                {{ operationLabels[option].title }}
+            </button>
+            }
         </div>
         <button
             mat-stroked-button
@@ -54,31 +71,33 @@
             Analytics could not be loaded.
             <button mat-stroked-button type="button" (click)="retry()">Retry</button>
         </section>
-        } @if (view.state?.data; as data) {
-        <dl class="metrics" aria-label="Payment analytics summary">
+        } @if (view.state?.data; as data) { @let dataLabels = operationLabels[data.parameters.operation];
+        <dl class="metrics" [attr.aria-label]="dataLabels.title + ' analytics summary'">
             <div>
-                <dt>Attempted payments</dt>
-                @if (data.attemptedChange !== null) {
+                <dt>Checked {{ dataLabels.noun }}</dt>
+                @if (data.checkedChange !== null) {
                 <span class="metric-badge" title="Change vs. the preceding period at the same UTC hours">
-                    {{ data.attemptedChange > 0 ? '+' : '' }}{{ data.attemptedChange | percent : '1.1-1' }}
+                    {{ data.checkedChange > 0 ? '+' : '' }}{{ data.checkedChange | percent : '1.1-1' }}
                 </span>
                 }
-                <dd>{{ data.attempted | number }}</dd>
-                <div class="metric-note">Payments received by processing</div>
+                <dd>{{ data.checked | number }}</dd>
+                <div class="metric-note">Inspected by fraud rules</div>
             </div>
             <div>
-                <dt>Blocked payments</dt>
+                <dt>Blocked {{ dataLabels.noun }}</dt>
                 <span class="metric-badge danger">{{ data.blocked | number }} blocked</span>
                 <dd>{{ data.blocked | number }}</dd>
-                <div class="metric-note" [title]="blockedDefinition">Failed in processing for high risk score</div>
+                <div class="metric-note" [title]="dataLabels.blockedDefinition">
+                    Declined by rules, fatal risk score
+                </div>
             </div>
             <div>
                 <dt>Blocked share</dt>
-                @if (data.attempted) {
-                <span class="metric-badge accent"> {{ data.blocked | number }} / {{ data.attempted | number }} </span>
+                @if (data.checked) {
+                <span class="metric-badge accent"> {{ data.blocked | number }} / {{ data.checked | number }} </span>
                 }
                 <dd>{{ (data.ratio | percent : '1.0-2') ?? '—' }}</dd>
-                <div class="metric-note" [title]="blockedDefinition">Blocked in processing, of attempted</div>
+                <div class="metric-note" [title]="dataLabels.blockedDefinition">Blocked, of checked</div>
             </div>
             <div>
                 <dt>Blocked amount</dt>
@@ -86,7 +105,9 @@
                 <dd>
                     {{ data.blockedAmount | number : '1.0-2' }} <small>{{ data.currency }}</small>
                 </dd>
-                <div class="metric-note" [title]="blockedDefinition">Value of payments blocked in processing</div>
+                <div class="metric-note" [title]="dataLabels.blockedDefinition">
+                    Value of blocked {{ dataLabels.noun }}
+                </div>
             </div>
         </dl>
         <div class="analytics-charts">
@@ -105,7 +126,7 @@
             </section>
             <section class="analytics-card ranking-card">
                 <h2>Top declined rules</h2>
-                <p class="card-caption">Top 5 rules by decline decisions, before processing</p>
+                <p class="card-caption">Top 5 rules by decline decisions</p>
                 @if (data.topDeclines.length) {
                 <ul class="rule-ranking">
                     @for (row of data.topDeclines; track row) {
@@ -163,7 +184,7 @@
                 </div>
                 <div class="breakdown-controls">
                     <div class="status-filters" role="group" aria-label="Filter breakdown by status">
-                        @for (option of statuses; track option) {
+                        @for (option of dataLabels.statuses; track option) {
                         <button type="button" [attr.aria-pressed]="status === option" (click)="setStatus(option)">
                             {{ option }}
                         </button>

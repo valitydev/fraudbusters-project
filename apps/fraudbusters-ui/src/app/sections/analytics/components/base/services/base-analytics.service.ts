@@ -2,17 +2,16 @@ import { Injectable } from '@angular/core';
 import { Observable, ReplaySubject, forkJoin, of } from 'rxjs';
 import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 
+import { AnalyticsOperation, AnalyticsService, SearchBaseAnalyticsParams } from '../../../../../api/analytics';
 import { FraudResultSummary } from '../../../../../api/fb-management/swagger-codegen/model/fraudResultSummary';
-import { AnalyticsService } from '../../../../../api/payments/analytics';
-import { SearchBaseAnalyticsParams } from '../../../../../api/payments/analytics/searchBaseAnalyticsParams';
 import { ChartData } from '../../../model/chart-data';
 
 export interface AnalyticsData {
     parameters: SearchBaseAnalyticsParams;
     declineCount: number;
     currency: string;
-    attempted: number;
-    attemptedChange: number | null;
+    checked: number;
+    checkedChange: number | null;
     blocked: number;
     ratio: number | null;
     blockedAmount: number;
@@ -29,11 +28,12 @@ export interface AnalyticsState {
 
 @Injectable()
 export class BaseAnalyticsService {
-    readonly currencies$ = this.analyticsService.getCurrencies().pipe(shareReplay({ bufferSize: 1, refCount: true }));
     readonly state$: Observable<AnalyticsState>;
 
-    private readonly parameters$ = new ReplaySubject<SearchBaseAnalyticsParams>(1);
+    /** Null clears the page, e.g. when the operation has no currencies to analyse. */
+    private readonly parameters$ = new ReplaySubject<SearchBaseAnalyticsParams | null>(1);
 
+    private readonly currencies = new Map<AnalyticsOperation, Observable<string[]>>();
     private lastParameters?: SearchBaseAnalyticsParams;
     /** Shown, dimmed, while the next selection loads, so the page does not collapse. */
     private lastData?: AnalyticsData;
@@ -41,56 +41,79 @@ export class BaseAnalyticsService {
     constructor(private analyticsService: AnalyticsService) {
         this.state$ = this.parameters$.pipe(
             switchMap((params) =>
-                forkJoin({
-                    attempted: this.analyticsService.getAttemptedPaymentsCount(params),
-                    previousAttempted: this.analyticsService
-                        .getAttemptedPaymentsCount(this.previousPeriod(params))
-                        .pipe(catchError(() => of(null))),
-                    blocked: this.analyticsService.getBlockedPaymentsCount(params),
-                    ratio: this.analyticsService.getBlockedPaymentsRatio(params),
-                    blockedAmount: this.analyticsService.getBlockedPaymentsSum(params),
-                    chart: this.analyticsService.getSplitCountRatio(params),
-                    summaries: this.analyticsService.getSummary(params),
-                }).pipe(
-                    map((result): AnalyticsState => {
-                        const summaries = [...(result.summaries ?? [])].sort(
-                            (a, b) => b.summary.count - a.summary.count
-                        );
-                        const declines = summaries.filter(
-                            (row) => row.status?.toUpperCase() === 'DECLINE' && row.summary.count > 0
-                        );
-                        const topDeclines = declines.filter((row) => !!row.checkedRule).slice(0, 5);
-                        const declineCount = declines.reduce((total, row) => total + row.summary.count, 0);
-                        const ratio = Number.isFinite(result.ratio) && result.ratio >= 0 ? result.ratio : null;
-                        const chart = this.withTimeSlots(result.chart, params);
-                        const attemptedChange =
-                            result.previousAttempted > 0
-                                ? (result.attempted - result.previousAttempted) / result.previousAttempted
-                                : null;
-                        this.lastData = {
-                            ...result,
-                            chart,
-                            attemptedChange,
-                            ratio,
-                            currency: params.currency,
-                            parameters: params,
-                            summaries,
-                            declineCount,
-                            topDeclines,
-                        };
-                        return { data: this.lastData };
-                    }),
-                    startWith<AnalyticsState>({ loading: true, data: this.lastData }),
-                    catchError(() => of({ error: true } as const))
-                )
+                !params
+                    ? of<AnalyticsState>({})
+                    : forkJoin({
+                          checked: this.analyticsService.getCheckedCount(params),
+                          previousChecked: this.analyticsService
+                              .getCheckedCount(this.previousPeriod(params))
+                              .pipe(catchError(() => of(null))),
+                          blocked: this.analyticsService.getBlockedCount(params),
+                          ratio: this.analyticsService.getBlockedRatio(params),
+                          blockedAmount: this.analyticsService.getBlockedSum(params),
+                          chart: this.analyticsService.getSplitCountRatio(params),
+                          summaries: this.analyticsService.getSummary(params),
+                      }).pipe(
+                          map((result): AnalyticsState => {
+                              const summaries = [...(result.summaries ?? [])].sort(
+                                  (a, b) => b.summary.count - a.summary.count
+                              );
+                              const declines = summaries.filter(
+                                  (row) => row.status?.toUpperCase() === 'DECLINE' && row.summary.count > 0
+                              );
+                              const topDeclines = declines.filter((row) => !!row.checkedRule).slice(0, 5);
+                              const declineCount = declines.reduce((total, row) => total + row.summary.count, 0);
+                              const ratio = Number.isFinite(result.ratio) && result.ratio >= 0 ? result.ratio : null;
+                              const chart = this.withTimeSlots(result.chart, params);
+                              const checkedChange =
+                                  result.previousChecked > 0
+                                      ? (result.checked - result.previousChecked) / result.previousChecked
+                                      : null;
+                              this.lastData = {
+                                  ...result,
+                                  chart,
+                                  checkedChange,
+                                  ratio,
+                                  currency: params.currency,
+                                  parameters: params,
+                                  summaries,
+                                  declineCount,
+                                  topDeclines,
+                              };
+                              return { data: this.lastData };
+                          }),
+                          startWith<AnalyticsState>({
+                              loading: true,
+                              // Another operation's numbers would read as this one's while it loads.
+                              data:
+                                  this.lastData?.parameters.operation === params.operation ? this.lastData : undefined,
+                          }),
+                          catchError(() => of({ error: true } as const))
+                      )
             ),
             shareReplay({ bufferSize: 1, refCount: true })
         );
     }
 
+    currencies$(operation: AnalyticsOperation): Observable<string[]> {
+        if (!this.currencies.has(operation)) {
+            this.currencies.set(
+                operation,
+                this.analyticsService.getCurrencies(operation).pipe(shareReplay({ bufferSize: 1, refCount: true }))
+            );
+        }
+        return this.currencies.get(operation);
+    }
+
     search(params: SearchBaseAnalyticsParams): void {
         this.lastParameters = params;
         this.parameters$.next(params);
+    }
+
+    clear(): void {
+        this.lastParameters = undefined;
+        this.lastData = undefined;
+        this.parameters$.next(null);
     }
 
     retry(): void {
