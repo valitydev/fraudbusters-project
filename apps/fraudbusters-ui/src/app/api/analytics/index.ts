@@ -1,3 +1,4 @@
+export * from './analytics-operation';
 export * from './analytics.module';
 export * from './analytics.service';
 export * from './searchBaseAnalyticsParams';

@@ -5,18 +5,18 @@ import org.springframework.util.StringUtils;
 
 import java.util.Map;
 
-import static dev.vality.fraudbusters.management.constant.FraudPaymentQueryParam.*;
+import static dev.vality.fraudbusters.management.constant.AnalyticsQueryParam.*;
 
 @Component
 public class QueryParamsToAnalyticParamsConverter {
 
     private static final String ALL_MATCH_SYMBOL = "%";
 
-    public Map<String, String> convert(String fromTime,
-                                       String toTime,
-                                       String currency,
-                                       String merchantId,
-                                       String shopId) {
+    public Map<String, String> convertPayment(String fromTime,
+                                              String toTime,
+                                              String currency,
+                                              String merchantId,
+                                              String shopId) {
         return Map.of(
                 FROM, fromTime,
                 TO, toTime,

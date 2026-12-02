@@ -41,7 +41,7 @@ public class AnalyticsResource implements AnalyticsApi {
             String merchantId,
             String shopId) {
         return blockedCount("getBlockedFraudPaymentsCount", PAYMENT,
-                paramsConverter.convert(fromTime, toTime, currency, merchantId, shopId));
+                paramsConverter.convertPayment(fromTime, toTime, currency, merchantId, shopId));
     }
 
     @Override
@@ -65,7 +65,7 @@ public class AnalyticsResource implements AnalyticsApi {
             String merchantId,
             String shopId) {
         return blockedCountRatio("getBlockedFraudPaymentsCountRatio", PAYMENT,
-                paramsConverter.convert(fromTime, toTime, currency, merchantId, shopId));
+                paramsConverter.convertPayment(fromTime, toTime, currency, merchantId, shopId));
     }
 
     @Override
@@ -89,7 +89,7 @@ public class AnalyticsResource implements AnalyticsApi {
             String merchantId,
             String shopId) {
         return blockedSum("getBlockedFraudPaymentsSum", PAYMENT,
-                paramsConverter.convert(fromTime, toTime, currency, merchantId, shopId));
+                paramsConverter.convertPayment(fromTime, toTime, currency, merchantId, shopId));
     }
 
     @Override
@@ -113,7 +113,7 @@ public class AnalyticsResource implements AnalyticsApi {
             String merchantId,
             String shopId) {
         return checkedCount("getFraudPaymentsCount", PAYMENT,
-                paramsConverter.convert(fromTime, toTime, currency, merchantId, shopId));
+                paramsConverter.convertPayment(fromTime, toTime, currency, merchantId, shopId));
     }
 
     @Override
@@ -137,7 +137,7 @@ public class AnalyticsResource implements AnalyticsApi {
             String merchantId,
             String shopId) {
         return resultsSummary("getFraudPaymentsResultsSummary", PAYMENT,
-                paramsConverter.convert(fromTime, toTime, currency, merchantId, shopId));
+                paramsConverter.convertPayment(fromTime, toTime, currency, merchantId, shopId));
     }
 
     @Override
@@ -162,7 +162,7 @@ public class AnalyticsResource implements AnalyticsApi {
             String merchantId,
             String shopId) {
         return scoreSplitCountRatio("getFraudPaymentsScoreSplitCountRatio", PAYMENT,
-                paramsConverter.convert(fromTime, toTime, currency, merchantId, shopId), splitUnit);
+                paramsConverter.convertPayment(fromTime, toTime, currency, merchantId, shopId), splitUnit);
     }
 
     @Override

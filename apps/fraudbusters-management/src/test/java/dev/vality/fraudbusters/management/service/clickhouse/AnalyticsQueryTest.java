@@ -40,7 +40,7 @@ class AnalyticsQueryTest {
     }
 
     @Test
-    void shouldCalculatePayoutMetricsFromWithdrawalChecks() {
+    void shouldCalculatePayoutMetricsFromPayoutChecks() {
         assertThat(List.of(
                 AnalyticsQuery.FRAUD_PAYOUTS_COUNT,
                 AnalyticsQuery.BLOCKED_FRAUD_PAYOUTS_COUNT,
@@ -59,7 +59,7 @@ class AnalyticsQueryTest {
 
     @Test
     void shouldListPaymentCurrenciesFromInspectionResults() {
-        assertThat(AnalyticsQuery.CURRENCIES)
+        assertThat(AnalyticsQuery.PAYMENT_CURRENCIES)
                 .contains("FROM fraud.events_unique")
                 .contains("shopId != 'TEST'")
                 .doesNotContain("fraud.payment");

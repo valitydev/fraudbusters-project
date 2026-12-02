@@ -16,7 +16,7 @@ public enum AnalyticsOperation {
             BLOCKED_FRAUD_PAYMENTS_SUM,
             FRAUD_PAYMENTS_RESULTS_SUMMARY,
             FRAUD_PAYMENTS_SCORE_SPLIT_COUNT_RATIO,
-            CURRENCIES),
+            PAYMENT_CURRENCIES),
     PAYOUT(
             FRAUD_PAYOUTS_COUNT,
             BLOCKED_FRAUD_PAYOUTS_COUNT,

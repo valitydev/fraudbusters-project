@@ -3,8 +3,9 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
+import { AnalyticsOperation } from './analytics-operation';
 import { RiskSeriesMapperService } from './riskSeriesMapper.service';
-import { AnalyticsOperation, SearchBaseAnalyticsParams } from './searchBaseAnalyticsParams';
+import { SearchBaseAnalyticsParams } from './searchBaseAnalyticsParams';
 import { ConfigService } from '../../config';
 import { ChartData } from '../../sections/analytics/model/chart-data';
 import { filterParameters } from '../../shared/utils/filter-params';
