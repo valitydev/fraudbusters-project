@@ -1,4 +1,4 @@
-@if (references$ | async; as page) {
+@if (references$ | async; as page) { @let busy = (inProgress$ | async) || removal.selection.busy();
 <fb-catalog-panel
     [label]="tableLabel"
     searchLabel="Find template, party or shop"
@@ -6,7 +6,9 @@
     [summaryInFooter]="true"
     [count]="page.count ?? page.result.length"
     [visible]="page.result.length"
-    [busy]="inProgress$ | async"
+    [busy]="busy"
+    [selection]="removal.selection"
+    (removeSelected)="removal.removeSelected()"
     [sort]="sort"
     [sortOptions]="sortOptions"
     (sortChange)="setSort($any($event))"
@@ -17,7 +19,9 @@
         [references]="page.result"
         [tableLabel]="tableLabel"
         [targetFragment]="targetFragment"
-        (deleteItem)="removeReference($event)"
+        [selection]="removal.selection"
+        [selectionDisabled]="busy"
+        (deleteItem)="removal.remove([$event.id])"
     ></fb-payment-references-list>
     }
 </fb-catalog-panel>

@@ -23,6 +23,17 @@
             }
         </div>
     </div>
+    @if (selection?.selected().size; as selectedCount) {
+    <div class="table-selection">
+        <span role="status">{{ selectedCount }} selected</span>
+        <div class="table-controls">
+            <button mat-button type="button" [disabled]="busy" (click)="selection.clear()">Clear selection</button>
+            <button mat-stroked-button type="button" [disabled]="busy || failed" (click)="removeSelected.emit()">
+                Remove selected
+            </button>
+        </div>
+    </div>
+    }
     <ng-content></ng-content>
     @if (!paginated && (continuationAvailable ?? visible < count)) {
     <div [fbLoadOnScroll]="visible" [enabled]="!busy && !failed" (loadNextPage)="more.emit()"></div>

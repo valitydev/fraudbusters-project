@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
 import { PaymentReference } from '../../../api/fb-management/swagger-codegen/model/paymentReference';
+import { CatalogSelection } from '../../utils/catalog-selection';
 import { ReferenceRow } from '../reference-table/reference-table.component';
 
 @Component({
@@ -23,6 +24,8 @@ export class PaymentReferencesListComponent {
     }
 
     @Input() targetFragment?: string;
+    @Input() selection?: CatalogSelection;
+    @Input() selectionDisabled = false;
 
     @Output()
     deleteItem = new EventEmitter<PaymentReference>();

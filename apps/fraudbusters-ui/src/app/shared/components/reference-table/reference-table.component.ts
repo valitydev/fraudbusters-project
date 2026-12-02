@@ -1,12 +1,14 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 
 import { CopyToClipboardService } from '../../services/copy-to-clipboard.service';
+import { CatalogSelection } from '../../utils/catalog-selection';
 
 export interface ReferenceRow<T> {
     id?: string;
@@ -21,7 +23,16 @@ export interface ReferenceRow<T> {
 
 @Component({
     selector: 'fb-reference-table',
-    imports: [DatePipe, NgTemplateOutlet, MatButtonModule, MatIconModule, MatMenuModule, MatSnackBarModule, RouterLink],
+    imports: [
+        DatePipe,
+        NgTemplateOutlet,
+        MatButtonModule,
+        MatCheckboxModule,
+        MatIconModule,
+        MatMenuModule,
+        MatSnackBarModule,
+        RouterLink,
+    ],
     templateUrl: 'reference-table.component.html',
     styleUrls: ['reference-table.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,10 +46,16 @@ export class ReferenceTableComponent<T> {
     @Input() rows: readonly ReferenceRow<T>[] = [];
     @Input() showGlobal = false;
     @Input() showAuthor = false;
+    @Input() selection?: CatalogSelection;
+    @Input() selectionDisabled = false;
 
     @Output() readonly remove = new EventEmitter<T>();
 
     constructor(private router: Router, private copier: CopyToClipboardService) {}
+
+    get visibleIds(): readonly string[] {
+        return this.rows.flatMap(({ id }) => (id ? [id] : []));
+    }
 
     get returnUrl(): string {
         return this.router.url;

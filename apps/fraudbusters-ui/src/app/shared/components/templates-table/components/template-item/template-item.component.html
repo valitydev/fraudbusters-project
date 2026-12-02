@@ -1,3 +1,14 @@
+@if (selected !== undefined) {
+<td class="fb-catalog-check">
+    <mat-checkbox
+        color="primary"
+        [attr.aria-label]="'Select template ' + template.id"
+        [checked]="selected"
+        [disabled]="selectionDisabled || !template.id"
+        (change)="selectedChange.emit($event.checked)"
+    ></mat-checkbox>
+</td>
+}
 <th scope="row">
     <code>{{ template.id }}</code>
 </th>
@@ -43,6 +54,7 @@
     <div class="fb-catalog-row-actions">
         <fb-actions
             [id]="template.id"
+            [removeDisabled]="selectionDisabled"
             (editItem)="editItem.emit($event)"
             (deleteItem)="deleteItem.emit($event)"
             (copyItem)="copyItem.emit($event)"

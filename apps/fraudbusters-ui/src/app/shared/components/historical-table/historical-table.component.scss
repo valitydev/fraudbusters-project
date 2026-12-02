@@ -1,30 +1,49 @@
-// Columns size to their content like the prototype; a wide page scrolls inside the panel.
-table.fb-catalog-table {
-    min-width: 100%;
-    table-layout: auto;
+:host {
+    display: block;
+    min-inline-size: 0;
+    container-type: inline-size;
+}
 
+.fb-catalog-table {
     th,
     .record > td {
-        white-space: nowrap;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .fb-pill-status {
+        white-space: normal;
+    }
+
+    .check,
+    .chevron {
+        padding-inline: 4px;
+        text-align: center;
     }
 }
 
-.id-cell,
-.fb-catalog-link {
-    white-space: nowrap;
-}
-
 .check-column {
-    width: 44px;
+    width: 48px;
 }
 
 .chevron-column {
-    width: 30px;
+    width: 44px;
 }
 
-.check,
-.chevron {
-    text-align: center;
+.id-column {
+    width: 16%;
+}
+
+.email-column {
+    width: 15%;
+}
+
+.time-column {
+    width: clamp(7rem, 12cqi, 11rem);
+}
+
+.compact-label {
+    display: none;
 }
 
 .record {
@@ -65,7 +84,6 @@ table.fb-catalog-table {
 
 .amount {
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
 
     .currency {
         font-size: 12px;
@@ -76,17 +94,18 @@ table.fb-catalog-table {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    min-width: 0;
+    max-inline-size: 100%;
+
+    .fb-catalog-mono {
+        min-inline-size: 0;
+    }
 }
 
 .id-preview {
     max-inline-size: 16ch;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-.compact-id .copy {
-    flex: none;
+    white-space: nowrap;
 }
 
 .chip {
@@ -101,6 +120,7 @@ table.fb-catalog-table {
 .expand {
     display: inline-grid;
     place-items: center;
+    flex: none;
     width: var(--fb-row-control-height);
     height: var(--fb-row-control-height);
     padding: 0;
@@ -135,6 +155,99 @@ table.fb-catalog-table {
 
         &:is(:hover, :focus-within) .copy {
             opacity: 1;
+        }
+    }
+}
+
+@container (max-width: 64rem) {
+    .fb-catalog-table {
+        --fb-table-cell-padding-inline: 6px;
+        --fb-table-edge-padding: 12px;
+    }
+}
+
+@container (max-width: 45rem) {
+    .fb-catalog-table {
+        display: block;
+
+        colgroup {
+            display: none;
+        }
+
+        thead,
+        tbody,
+        thead > tr,
+        .fb-catalog-detail-row,
+        .fb-catalog-detail-row > td {
+            display: block;
+        }
+
+        thead > tr {
+            height: auto;
+        }
+
+        thead th:not(.check) {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            padding: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        thead .check {
+            display: flex;
+            align-items: center;
+            border-top: 1px solid var(--fb-line);
+        }
+
+        .record {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+            align-items: start;
+            gap: 8px 12px;
+            height: auto;
+            padding: 8px 12px 12px;
+            border-bottom: 1px solid var(--fb-line);
+
+            > :is(th, td) {
+                grid-column: span 2;
+                min-inline-size: 0;
+                padding: 0;
+                border: 0;
+                text-align: start;
+            }
+
+            > th {
+                grid-area: 1 / 1 / 2 / -2;
+                align-self: center;
+            }
+
+            &:has(> .check) > th {
+                grid-column-start: 2;
+            }
+
+            > .check {
+                grid-area: 1 / 1;
+                min-inline-size: 48px;
+                text-align: center;
+            }
+
+            > .chevron {
+                grid-area: 1 / -2;
+            }
+        }
+
+        .compact-label {
+            display: block;
+            color: var(--fb-muted);
+            font-size: var(--fb-table-heading-font-size);
+            font-weight: 600;
+        }
+
+        .fb-catalog-details {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 }

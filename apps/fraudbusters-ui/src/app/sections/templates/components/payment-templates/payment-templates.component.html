@@ -1,4 +1,4 @@
-@if (catalog.view$ | async; as view) {
+@if (catalog.view$ | async; as view) { @let busy = view.busy || removal.selection.busy();
 <fb-catalog-panel
     label="Templates"
     searchLabel="Search templates by ID or rule"
@@ -6,11 +6,13 @@
     [count]="view.count"
     [visible]="view.rows.length"
     [summaryInFooter]="true"
-    [busy]="view.busy"
+    [busy]="busy"
+    [selection]="removal.selection"
+    (removeSelected)="removal.removeSelected()"
     [failed]="view.failed"
     [sort]="view.sort"
     [sortOptions]="sortOptions"
-    (sortChange)="catalog.sort($any($event))"
+    (sortChange)="setSort($any($event))"
     (more)="catalog.more()"
     (retry)="catalog.refresh()"
 >
@@ -18,7 +20,9 @@
     <fb-payment-templates-list
         [templates]="view.rows"
         (editItem)="editTemplate($event)"
-        (deleteItem)="removeTemplate($event)"
+        [selection]="removal.selection"
+        [selectionDisabled]="busy"
+        (deleteItem)="removal.remove([$event])"
         (copyItem)="copyTemplate($event)"
     ></fb-payment-templates-list>
     }

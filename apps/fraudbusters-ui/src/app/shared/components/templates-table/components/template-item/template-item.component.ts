@@ -39,6 +39,10 @@ export class TemplateItemComponent {
     }
 
     @Input() showAuthor = false;
+    @Input() selected?: boolean;
+    @Input() selectionDisabled = false;
+
+    @Output() readonly selectedChange = new EventEmitter<boolean>();
     @Input() expanded = false;
     @Input() detailsId: string;
 

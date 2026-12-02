@@ -1,3 +1,15 @@
+@if (selection) { @let state = selection.state(visibleIds);
+<th scope="col" class="fb-catalog-check">
+    <mat-checkbox
+        color="primary"
+        aria-label="Select all loaded templates"
+        [checked]="state.checked"
+        [indeterminate]="state.indeterminate"
+        [disabled]="selectionDisabled || !visibleIds.length"
+        (change)="selection.toggle(visibleIds, $event.checked)"
+    ></mat-checkbox>
+</th>
+}
 <th scope="col">ID</th>
 <th scope="col">Rule preview</th>
 <th scope="col">Last update</th>

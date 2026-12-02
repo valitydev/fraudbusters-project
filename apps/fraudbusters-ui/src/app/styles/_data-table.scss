@@ -417,6 +417,7 @@ $fb-table-control-line: var(--fb-line, #dcdae5);
     overflow: hidden;
 
     .table-toolbar,
+    .table-selection,
     .table-filters,
     .table-controls,
     .table-footer,
@@ -428,11 +429,19 @@ $fb-table-control-line: var(--fb-line, #dcdae5);
         gap: 8px 12px;
     }
 
-    .table-toolbar {
+    .table-toolbar,
+    .table-selection {
         justify-content: space-between;
         padding: var(--fb-table-toolbar-padding-block) var(--fb-table-edge-padding);
     }
 
+    .table-selection {
+        padding-block: 4px;
+        border-block-start: 1px solid var(--fb-line);
+        background: var(--fb-selected);
+    }
+
+    .table-selection,
     .table-controls,
     .table-footer {
         color: var(--fb-muted, #625f74);
@@ -673,6 +682,19 @@ table.fb-catalog-table .fb-catalog-detail-row > td {
 
     thead th:has(> mat-checkbox) {
         padding-block: 0;
+    }
+
+    .fb-catalog-check-column {
+        width: 56px;
+    }
+
+    > :is(thead, tbody) > tr > .fb-catalog-check {
+        padding-inline: 4px;
+        text-align: center;
+    }
+
+    .fb-catalog-selected {
+        background: var(--fb-selected);
     }
 
     .fb-catalog-action-cell {

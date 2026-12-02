@@ -3,18 +3,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { startWith } from 'rxjs/operators';
 
-import { PaymentReference } from '../../../../api/fb-management/swagger-codegen/model/paymentReference';
-import { CatalogMetadataService } from '../../../../shared/components/catalog-panel/catalog-metadata.service';
-import { OperationType } from '../../../../shared/constants/operation-type';
+import { PaymentReferencesService } from '../../../../api/payments/references';
 import { SortOrder } from '../../../../shared/constants/sort-order';
 import { catalogSearchQuery } from '../../../../shared/utils/catalog-collection';
+import { CatalogRemoval } from '../../services/catalog-removal';
 import { FetchReferencesService } from '../../services/fetch-references.service';
-import { RemoveReferenceService } from '../../services/remove-reference.service';
 
 @Component({
     templateUrl: 'payment-references.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    providers: [FetchReferencesService, RemoveReferenceService],
+    providers: [FetchReferencesService],
     standalone: false,
 })
 export class PaymentReferencesComponent {
@@ -33,28 +31,31 @@ export class PaymentReferencesComponent {
     readonly targetFragment = undefined;
     readonly tableLabel = 'References';
 
+    readonly removal = new CatalogRemoval(
+        'reference',
+        (id) => this.references.deleteReference({ id }),
+        () => this.search()
+    );
+
     private searchValue = '';
 
     constructor(
         route: ActivatedRoute,
         private fetchReferencesService: FetchReferencesService,
-        private removeReferenceService: RemoveReferenceService,
-        private metadata: CatalogMetadataService
+        private references: PaymentReferencesService
     ) {
         const destroyRef = inject(DestroyRef);
         catalogSearchQuery(route)
             .pipe(takeUntilDestroyed(destroyRef))
             .subscribe((query) => {
+                this.removal.selection.clear();
                 this.searchValue = query;
                 this.search();
             });
-        this.removeReferenceService.removed$.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => {
-            this.search();
-            this.metadata.refresh();
-        });
     }
 
     setSort(order: SortOrder): void {
+        this.removal.selection.clear();
         this.sort = order;
         this.search();
     }
@@ -66,13 +67,6 @@ export class PaymentReferencesComponent {
             sortOrder: this.sort,
             isGlobal: false,
             isDefault: false,
-        });
-    }
-
-    removeReference(reference: PaymentReference) {
-        this.removeReferenceService.removeReference({
-            type: OperationType.Payment,
-            reference,
         });
     }
 

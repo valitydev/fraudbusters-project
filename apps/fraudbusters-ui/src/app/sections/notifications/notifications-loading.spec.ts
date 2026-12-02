@@ -62,16 +62,6 @@ describe('Notifications loading', () => {
             const firstPage = new Subject<{ result: { name: string }[]; continuationId: typeof cursor }>();
             const nextPage = new Subject<{ result: { name: string }[] }>();
             const fetchPage = jasmine.createSpy('fetchPage').and.returnValues(firstPage, nextPage);
-            let visibilityChanged: IntersectionObserverCallback;
-            const observer = {
-                observe: jasmine.createSpy('observe'),
-                disconnect: jasmine.createSpy('disconnect'),
-                takeRecords: () => [],
-            } as unknown as IntersectionObserver;
-            spyOn(window, 'IntersectionObserver').and.callFake(function (callback) {
-                visibilityChanged = callback;
-                return observer;
-            });
             TestBed.configureTestingModule({
                 imports: [NotificationsModule],
                 providers: [
@@ -91,18 +81,34 @@ describe('Notifications loading', () => {
             firstPage.next({ result: [{ name: 'First row' }], continuationId: cursor });
             fixture.detectChanges();
 
-            const marker = fixture.debugElement.query(By.directive(LoadOnScrollDirective)).nativeElement;
-            expect(observer.observe).toHaveBeenCalledWith(marker);
-            visibilityChanged([{ isIntersecting: false } as IntersectionObserverEntry], observer);
+            const marker: HTMLElement = fixture.debugElement.query(By.directive(LoadOnScrollDirective)).nativeElement;
+            const bounds = spyOn(marker, 'getBoundingClientRect').and.returnValue(new DOMRect(0, 0, 1, 1));
+            const scroller = document.scrollingElement;
+            spyOnProperty(scroller, 'clientHeight', 'get').and.returnValue(600);
+            const height = spyOnProperty(scroller, 'scrollHeight', 'get').and.returnValue(600);
+            const position = spyOnProperty(scroller, 'scrollTop', 'get').and.returnValue(0);
+            const wheelDown = () => marker.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true }));
+
+            tick(300);
+            expect(fetchPage.calls.allArgs()).toEqual([[{ searchValue: '', size: 20 }]]);
+
+            bounds.and.returnValue(new DOMRect(0, document.documentElement.clientHeight + 200, 1, 1));
+            wheelDown();
             tick(300);
             expect(fetchPage).toHaveBeenCalledTimes(1);
 
-            const visible = [{ isIntersecting: true } as IntersectionObserverEntry];
-            visibilityChanged(visible, observer);
-            visibilityChanged(visible, observer);
+            bounds.and.returnValue(new DOMRect(0, 0, 1, 1));
+            if (tab === PeriodicalNotificationComponent) {
+                height.and.returnValue(1000);
+                position.and.returnValue(300);
+                document.dispatchEvent(new Event('scroll'));
+            } else {
+                wheelDown();
+                wheelDown();
+            }
             fixture.detectChanges();
             tick(300);
-            visibilityChanged(visible, observer);
+            wheelDown();
             tick(300);
             expect(fetchPage).toHaveBeenCalledTimes(2);
             expect(fetchPage.calls.mostRecent().args).toEqual([{ searchValue: '', size: 20, lastId: cursor }]);
@@ -112,7 +118,6 @@ describe('Notifications loading', () => {
             expect(page.querySelector('tbody').textContent).toContain('First row');
             expect(page.querySelector('tbody').textContent).toContain('Next row');
             expect(page.contains(marker)).toBeFalse();
-            expect(observer.disconnect).toHaveBeenCalled();
         }));
     }
 });
