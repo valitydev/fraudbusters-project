@@ -10,7 +10,7 @@
                 Track {{ labels().noun }} declined by fraud rules and the rules behind these decisions.
             </p>
         </div>
-        <div class="fb-switch operation-switch" role="radiogroup" aria-label="Operations">
+        <div class="fb-switch" role="radiogroup" aria-label="Operations">
             <span class="fb-switch-label">Operations</span>
             @for (option of operations; track option) {
             <button
@@ -27,16 +27,6 @@
             </button>
             }
         </div>
-        <button
-            mat-stroked-button
-            class="export-button"
-            type="button"
-            [disabled]="!view.state?.data || exporting()"
-            (click)="exportReport(view.state?.data)"
-        >
-            <mat-icon>file_download</mat-icon>
-            Export Excel
-        </button>
     </header>
     <fb-base-analytics-search
         [breakdownFiltered]="status !== 'All' || !!selectedRule || !!search.value.trim()"

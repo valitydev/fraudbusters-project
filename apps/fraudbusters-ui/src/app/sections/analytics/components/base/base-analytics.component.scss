@@ -123,20 +123,6 @@
     }
 }
 
-.operation-switch {
-    margin-left: auto;
-}
-
-.export-button {
-    --mat-button-outlined-outline-color: var(--fb-line-strong);
-    --mat-button-outlined-container-shape: 8px;
-    letter-spacing: normal;
-
-    mat-icon {
-        color: var(--fb-muted);
-    }
-}
-
 .metrics {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
