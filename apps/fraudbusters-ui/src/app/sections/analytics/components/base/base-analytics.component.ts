@@ -41,7 +41,6 @@ export class BaseAnalyticsComponent {
             return;
         }
         this.resetBreakdown();
-        // Shops and wallets do not match across operations; the currency is kept when the other one has it.
         void this.router.navigate([], {
             relativeTo: this.route,
             queryParams: {

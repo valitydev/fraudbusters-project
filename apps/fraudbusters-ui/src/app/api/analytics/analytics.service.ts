@@ -73,7 +73,6 @@ export class AnalyticsService {
         });
     }
 
-    /** Payments are scoped by merchant and shop, payouts by party and wallet. */
     private queryParams({ operation, partyId, scopeId, ...period }: SearchBaseAnalyticsParams) {
         return operation === 'payouts'
             ? { ...period, partyId, walletId: scopeId }

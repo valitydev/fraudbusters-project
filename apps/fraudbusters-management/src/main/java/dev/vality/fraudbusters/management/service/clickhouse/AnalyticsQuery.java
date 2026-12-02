@@ -3,11 +3,6 @@ package dev.vality.fraudbusters.management.service.clickhouse;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-/**
- * Analytics over Fraudbusters inspection results: payments from {@code fraud.events_unique},
- * payouts from {@code fraud.withdrawal_check}. An operation is blocked when the rules declined it,
- * which the inspected processing turns into a {@code fatal} risk score.
- */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class AnalyticsQuery {
 
@@ -138,7 +133,6 @@ public class AnalyticsQuery {
     public static final String FRAUD_PAYOUTS_RESULTS_SUMMARY = payout(RESULTS_SUMMARY_TEMPLATE);
     public static final String FRAUD_PAYOUTS_SCORE_SPLIT_COUNT_RATIO = payout(SCORE_SPLIT_COUNT_RATIO_TEMPLATE);
 
-    // Currencies come from the tables the metrics read, so every listed currency has inspection results.
     public static final String PAYMENT_CURRENCIES =
             """
                     SELECT DISTINCT

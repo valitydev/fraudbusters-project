@@ -30,7 +30,6 @@ export interface AnalyticsState {
 export class BaseAnalyticsService {
     readonly state$: Observable<AnalyticsState>;
 
-    /** Null clears the page, e.g. when the operation has no currencies to analyse. */
     private readonly parameters$ = new ReplaySubject<SearchBaseAnalyticsParams | null>(1);
 
     private readonly currencies = new Map<AnalyticsOperation, Observable<string[]>>();
@@ -84,7 +83,6 @@ export class BaseAnalyticsService {
                           }),
                           startWith<AnalyticsState>({
                               loading: true,
-                              // Another operation's numbers would read as this one's while it loads.
                               data:
                                   this.lastData?.parameters.operation === params.operation ? this.lastData : undefined,
                           }),

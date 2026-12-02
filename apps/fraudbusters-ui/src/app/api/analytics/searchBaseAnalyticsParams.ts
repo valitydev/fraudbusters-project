@@ -6,7 +6,6 @@ export interface SearchBaseAnalyticsParams {
     toTime: string;
     currency: string;
     partyId?: string;
-    /** Shop for payments, wallet for payouts. */
     scopeId?: string;
     splitUnit?: string;
 }

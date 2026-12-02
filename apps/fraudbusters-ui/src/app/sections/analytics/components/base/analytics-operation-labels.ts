@@ -1,15 +1,12 @@
 import { AnalyticsOperation } from '../../../../api/analytics';
 
 export interface AnalyticsOperationLabels {
-    /** Switch option and report value. */
     title: string;
-    /** Plural noun in sentences: "payments". */
     noun: string;
     party: string;
     partyPlaceholder: string;
     scope: string;
     scopePlaceholder: string;
-    /** Rule result statuses a template of this operation can return. */
     statuses: string[];
     blockedDefinition: string;
 }
