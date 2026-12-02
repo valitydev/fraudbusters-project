@@ -46,6 +46,7 @@ import {
 import { HistoricalRow } from '../../../shared/components/historical-table/historical-row';
 import { HistoricalTableComponent } from '../../../shared/components/historical-table/historical-table.component';
 import { SortOrder } from '../../../shared/constants/sort-order';
+import { LoadOnScrollDirective } from '../../../shared/directives/load-on-scroll.directive';
 
 interface LoadRequest {
     filters: HistoricalFilters;
@@ -67,6 +68,7 @@ interface LoadRequest {
         ConfirmActionDialogModule,
         HistoricalFiltersComponent,
         HistoricalTableComponent,
+        LoadOnScrollDirective,
     ],
     templateUrl: 'historical-records.component.html',
     styleUrls: ['historical-records.component.scss'],

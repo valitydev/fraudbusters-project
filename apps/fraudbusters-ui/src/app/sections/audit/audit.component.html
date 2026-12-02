@@ -128,11 +128,7 @@
             </table>
         </div>
         } @if (view.logs.length && view.hasMore) {
-        <footer class="table-footer">
-            <button class="load-more" mat-button type="button" [disabled]="view.busy" (click)="loadMore()">
-                Show more
-            </button>
-        </footer>
+        <div [fbLoadOnScroll]="view.logs" [enabled]="!view.busy" (loadNextPage)="loadMore()"></div>
         } @if (view.busy) {
         <mat-progress-bar mode="indeterminate" aria-label="Loading audit log"></mat-progress-bar>
         } @if (view.options === null) {

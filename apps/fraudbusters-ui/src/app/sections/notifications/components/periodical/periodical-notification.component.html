@@ -3,9 +3,13 @@
     label="Periodical notifications"
     searchLabel="Search notifications by name"
     itemName="notifications"
-    [paginated]="true"
+    singularItemName="notification"
+    [summaryInFooter]="true"
     [count]="view.rows.length"
+    [visible]="view.rows.length"
+    [continuationAvailable]="view.hasMore ?? false"
     [busy]="view.busy"
+    (more)="fetchMore()"
 >
     @if (view.rows.length) {
     <div class="fb-catalog-scroll" tabindex="0" role="region" aria-label="Notifications table">
@@ -93,15 +97,6 @@
             </tbody>
         </table>
     </div>
-    } @if (view.rows.length) {
-    <footer class="table-footer">
-        <span>Showing {{ view.rows.length }} {{ view.rows.length === 1 ? 'notification' : 'notifications' }}</span>
-        @if (view.hasMore) {
-        <button class="load-more" mat-button type="button" [disabled]="view.busy" (click)="fetchMore(view.rows)">
-            Show more
-        </button>
-        }
-    </footer>
     }
 </fb-catalog-panel>
 }

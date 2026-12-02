@@ -7,6 +7,7 @@ import { BASE_CONFIG } from './config';
 export interface AppConfig {
     fbManagementEndpoint: string;
     pageSize: number;
+    notificationChannelLimit?: number;
 }
 
 @Injectable()

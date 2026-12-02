@@ -10,9 +10,8 @@ export interface PagedResult<R> {
 }
 
 /**
- * Search and "show more" over a paged backend list. Every action asks the backend once: all
- * outputs share one request stream, and the busy flags are set inside it, before and after
- * each request, so they never miss a fast (or synchronous) response.
+ * Search and load more over a paged backend list. All outputs share one request stream.
+ * Keep pagination disabled until debouncing and queued requests finish.
  */
 export abstract class PagedFetcher<R, P, Page extends PagedResult<R>> {
     readonly fetchResultChanges$: Observable<Page & { result: R[]; hasMore: boolean }>;
@@ -20,7 +19,7 @@ export abstract class PagedFetcher<R, P, Page extends PagedResult<R>> {
     readonly hasMore$: Observable<boolean | null>;
     /** True from the start until the first page, and while any action loads. */
     readonly doAction$: Observable<boolean>;
-    /** Like doAction$, but "show more" does not raise it. */
+    /** True while the first page of a search loads. */
     readonly doSearchAction$: Observable<boolean>;
     readonly errors$ = new Subject<unknown>();
 
@@ -29,20 +28,29 @@ export abstract class PagedFetcher<R, P, Page extends PagedResult<R>> {
     private readonly searchBusy$ = new BehaviorSubject(true);
 
     protected constructor(debounceActionTime = 300) {
+        let debouncing = false;
+        let pendingRequests = 0;
         const actions$ = this.action$.pipe(
             scanAction,
-            debounceActionTime ? debounceTime(debounceActionTime) : tap(),
             tap(({ type }) => {
+                debouncing = true;
                 this.busy$.next(true);
                 if (type === 'search') {
                     this.searchBusy$.next(true);
                 }
+            }),
+            debounceActionTime ? debounceTime(debounceActionTime) : tap(),
+            tap(() => {
+                debouncing = false;
+                pendingRequests += 1;
             })
         );
 
         this.fetchResultChanges$ = actions$.pipe(
             this.scanPages(),
             catchError((error) => {
+                pendingRequests = 1;
+                debouncing = false;
                 this.errors$.next(error);
                 console.error('Partial fetcher error: ', error);
                 return of(this.emptyPage());
@@ -50,8 +58,11 @@ export abstract class PagedFetcher<R, P, Page extends PagedResult<R>> {
             // An empty page may come without the list (result: null), which is not an error.
             map((page) => ({ ...page, result: page.result ?? [], hasMore: this.hasMore(page) })),
             tap(() => {
-                this.busy$.next(false);
-                this.searchBusy$.next(false);
+                pendingRequests -= 1;
+                if (!debouncing && pendingRequests === 0) {
+                    this.busy$.next(false);
+                    this.searchBusy$.next(false);
+                }
             }),
             share()
         );
@@ -79,10 +90,12 @@ export abstract class PagedFetcher<R, P, Page extends PagedResult<R>> {
     }
 
     fetchMore(value?: P): void {
-        this.action$.next(value ? { type: 'fetchMore', value } : { type: 'fetchMore' });
+        if (!this.busy$.value) {
+            this.action$.next(value ? { type: 'fetchMore', value } : { type: 'fetchMore' });
+        }
     }
 
-    /** Turns search and "show more" actions into the accumulated pages. */
+    /** Turns search and load-more actions into the accumulated pages. */
     protected abstract scanPages(): OperatorFunction<FetchAction<P>, Page>;
 
     protected abstract emptyPage(): Page;

@@ -9,11 +9,12 @@ import { catchError, map, startWith, switchMap } from 'rxjs/operators';
 import { ListType } from '../../../../api/fb-management/swagger-codegen/model/listType';
 import { PayoutListRow } from '../../../../api/fb-management/swagger-codegen/model/payoutListRow';
 import { PayoutsService } from '../../../../api/payouts';
+import { ConfigService } from '../../../../config';
 import { CatalogMetadataService } from '../../../../shared/components/catalog-panel/catalog-metadata.service';
 import { ListRecordRow, payoutListRow } from '../../../../shared/components/list-records-table/list-record-row';
 import { SortOrder } from '../../../../shared/constants/sort-order';
 import { catalogSearchQuery } from '../../../../shared/utils/catalog-collection';
-import { PAYOUT_PAGE_SIZE, PayoutPageFetcher } from '../../services/payout-page-fetcher';
+import { PayoutPageFetcher } from '../../services/payout-page-fetcher';
 import { PayoutsFeedbackService } from '../../services/payouts-feedback.service';
 
 interface ListFilter {
@@ -48,13 +49,14 @@ export class PayoutListsComponent {
         private payoutsService: PayoutsService,
         private feedback: PayoutsFeedbackService,
         private destroyRef: DestroyRef,
-        private metadata: CatalogMetadataService
+        private metadata: CatalogMetadataService,
+        config: ConfigService
     ) {
         this.listNames$ = this.metadata.listNames(this.listType);
         this.fetcher = new PayoutPageFetcher<PayoutListRow, ListFilter>((filter, lastId) => {
             this.failed$.next(false);
             return this.payoutsService
-                .findListRows({ listType: this.listType, ...filter, lastId, size: PAYOUT_PAGE_SIZE })
+                .findListRows({ listType: this.listType, ...filter, lastId, size: config.pageSize })
                 .pipe(
                     catchError(() => {
                         this.failed$.next(true);

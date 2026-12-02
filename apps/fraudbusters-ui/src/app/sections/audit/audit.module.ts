@@ -11,6 +11,7 @@ import { AuditComponent } from './audit.component';
 import { AuditService } from './audit.service';
 import { AuditRemoteModule } from '../../api/audit';
 import { DateTimeRangeComponent } from '../../shared/components/datetime-range/datetime-range.component';
+import { LoadOnScrollDirective } from '../../shared/directives/load-on-scroll.directive';
 import { ErrorHandlerService } from '../../shared/services/utils/error-handler.service';
 import { SearchFieldService } from '../../shared/services/utils/search-field.service';
 
@@ -26,6 +27,7 @@ import { SearchFieldService } from '../../shared/services/utils/search-field.ser
         MatSelectModule,
         MatSnackBarModule,
         DateTimeRangeComponent,
+        LoadOnScrollDirective,
     ],
     providers: [ErrorHandlerService, AuditService, DatePipe, SearchFieldService],
 })

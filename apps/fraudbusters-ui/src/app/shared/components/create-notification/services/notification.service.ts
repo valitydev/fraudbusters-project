@@ -25,7 +25,7 @@ export class NotificationService {
         this.notificationsService.getNotificationsTemplates();
     notificationsChannels$: Observable<Array<Channel>> = this.notificationsService.getNotificationsChannels({
         searchValue: '',
-        size: this.configService.pageSize,
+        size: this.configService.notificationChannelLimit ?? this.configService.pageSize,
     });
 
     constructor(

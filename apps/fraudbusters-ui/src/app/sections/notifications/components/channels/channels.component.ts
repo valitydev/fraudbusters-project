@@ -52,6 +52,6 @@ export class ChannelsComponent {
     }
 
     fetchMore(): void {
-        this.fetchChannelsService.fetchMore({ searchValue: this.searchValue });
+        this.fetchChannelsService.fetchMore();
     }
 }

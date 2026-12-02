@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
-import { defer, of, Subject } from 'rxjs';
+import { BehaviorSubject, defer, of, Subject } from 'rxjs';
 
 import { AuditComponent } from './audit.component';
 import { AuditModule } from './audit.module';
 import { AuditRemoteService } from '../../api/audit';
+import { ConfigService } from '../../config';
 
 describe(AuditComponent.name, () => {
     it('shows filters and a loader before either the filter options or logs arrive', () => {
@@ -18,6 +19,7 @@ describe(AuditComponent.name, () => {
             imports: [AuditModule],
             providers: [
                 provideRouter([]),
+                { provide: ConfigService, useValue: { pageSize: 20 } },
                 { provide: ActivatedRoute, useValue: { queryParams: of({ userId: 'audit-user' }) } },
                 {
                     provide: AuditRemoteService,
@@ -54,6 +56,7 @@ describe(AuditComponent.name, () => {
         expect(findLogs).toHaveBeenCalledOnceWith(
             jasmine.objectContaining({
                 searchValue: 'audit-user%',
+                size: 20,
                 commandTypes: ['CREATE'],
                 objectTypes: ['TEMPLATE'],
             })
@@ -67,5 +70,52 @@ describe(AuditComponent.name, () => {
         expect(page.querySelector('thead')).not.toBeNull();
         expect(page.querySelector('tbody').textContent).toContain('audit-user');
         expect(page.querySelector('mat-progress-bar')).toBeNull();
+    });
+
+    it('starts a new page sequence when filters change after loading more', () => {
+        const params = new BehaviorSubject({ userId: 'first-user' });
+        const insertTime = '2026-01-01T00:00:00Z';
+        const findLogs = jasmine
+            .createSpy('findLogs')
+            .and.returnValues(
+                of({ count: 2, result: [{ id: 10, initiator: 'first-user', insertTime }] }),
+                of({ count: 2, result: [{ id: 9, initiator: 'next-page', insertTime }] }),
+                of({ count: 1, result: [{ id: 8, initiator: 'second-user', insertTime }] })
+            );
+        TestBed.configureTestingModule({
+            imports: [AuditModule],
+            providers: [
+                provideRouter([]),
+                { provide: ConfigService, useValue: { pageSize: 20 } },
+                { provide: ActivatedRoute, useValue: { queryParams: params } },
+                {
+                    provide: AuditRemoteService,
+                    useValue: {
+                        getCommandTypes: () => of(['CREATE']),
+                        getObjectTypes: () => of(['TEMPLATE']),
+                        findLogs,
+                    },
+                },
+            ],
+        });
+        spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+        const fixture = TestBed.createComponent(AuditComponent);
+        fixture.detectChanges();
+
+        fixture.componentInstance.loadMore();
+        fixture.detectChanges();
+        expect(findLogs.calls.mostRecent().args[0]).toEqual(
+            jasmine.objectContaining({ lastId: '10', sortFieldValue: insertTime, size: 20 })
+        );
+        expect(fixture.nativeElement.querySelector('tbody').rows.length).toBe(2);
+
+        params.next({ userId: 'second-user' });
+        fixture.detectChanges();
+        expect(findLogs.calls.mostRecent().args[0]).toEqual(
+            jasmine.objectContaining({ searchValue: 'second-user%', lastId: null, sortFieldValue: null })
+        );
+        const rows = fixture.nativeElement.querySelector('tbody');
+        expect(rows.rows.length).toBe(1);
+        expect(rows.textContent).toContain('second-user');
     });
 });
