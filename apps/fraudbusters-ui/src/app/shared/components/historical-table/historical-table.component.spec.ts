@@ -108,4 +108,68 @@ describe(HistoricalTableComponent.name, () => {
         expect(value.textContent).toBe(fingerprint);
         expect(value.scrollWidth).toBeLessThanOrEqual(value.clientWidth);
     });
+
+    for (const { width, chargebacks } of [
+        { width: 1440, chargebacks: false },
+        { width: 1440, chargebacks: true },
+        { width: 900, chargebacks: true },
+        { width: 360, chargebacks: true },
+    ]) {
+        const title = chargebacks ? 'Chargebacks' : 'Inspect results';
+        it(`keeps ${title} and its controls inside a ${width}px panel`, () => {
+            table.style.width = `${width}px`;
+            fixture.componentRef.setInput('kind', {
+                title,
+                operation: 'payment',
+                columns: chargebacks
+                    ? ['status', 'party', 'scope', 'category', 'code', 'email', 'user']
+                    : ['status', 'party', 'scope', 'email', 'user', 'template', 'rule'],
+                statusLabel: chargebacks ? 'Status' : 'Result status',
+            });
+            if (chargebacks) {
+                fixture.componentRef.setInput('selected', new Set<string>());
+            }
+            fixture.componentRef.setInput('rows', [
+                {
+                    ...fixture.componentInstance.rows[0],
+                    id: 'long-chargeback-id-' + 'a'.repeat(60),
+                    status: 'accepted',
+                    email: 'example+'.padEnd(160, 'a') + '@example.invalid',
+                    category: 'dispute',
+                    code: 'Reason '.padEnd(90, 'b'),
+                    userId: 'user-' + 'a'.repeat(40),
+                    template: 'template-' + 'b'.repeat(110),
+                    rule: 'rule-' + 'c'.repeat(110),
+                    eventTime: new Date('2026-01-01T00:00:00Z'),
+                },
+            ]);
+            fixture.detectChanges();
+
+            const region = table.querySelector<HTMLElement>('.fb-catalog-scroll');
+            const record = region.querySelector<HTMLElement>('.record');
+            const check = record.querySelector<HTMLInputElement>('input[type="checkbox"]');
+            const expand = record.querySelector<HTMLButtonElement>('button[aria-expanded]');
+            const time = record.querySelector<HTMLElement>('.fb-catalog-time');
+            const right = region.getBoundingClientRect().right;
+            expect(region.clientWidth).toBe(width);
+            expect(region.scrollWidth).toBe(region.clientWidth);
+            expect(Boolean(check)).toBe(chargebacks);
+            const controls = check ? [check, time, expand] : [time, expand];
+            controls.forEach((cell) => {
+                expect(cell.getBoundingClientRect().width).toBeGreaterThan(0);
+                expect(cell.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+            });
+
+            record.querySelectorAll<HTMLElement>('th, td').forEach((cell) => {
+                expect(cell.scrollWidth)
+                    .withContext(cell.className || cell.textContent.trim().slice(0, 40))
+                    .toBeLessThanOrEqual(cell.clientWidth);
+            });
+
+            expand.click();
+            fixture.detectChanges();
+            expect(region.scrollWidth).toBe(region.clientWidth);
+            expect(region.querySelector('.fb-catalog-details').textContent).toContain(fingerprint);
+        });
+    }
 });

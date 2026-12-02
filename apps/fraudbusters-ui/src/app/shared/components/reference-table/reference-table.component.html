@@ -1,6 +1,9 @@
 <div class="fb-catalog-scroll" tabindex="0" role="region" [attr.aria-label]="label + ' table'">
     <table class="fb-catalog-table" [class.with-metadata]="showGlobal || showAuthor" [attr.aria-label]="label">
         <colgroup>
+            @if (selection) {
+            <col class="fb-catalog-check-column" />
+            }
             <col />
             <col />
             <col />
@@ -15,6 +18,18 @@
         </colgroup>
         <thead>
             <tr>
+                @if (selection) { @let state = selection.state(visibleIds);
+                <th scope="col" class="fb-catalog-check">
+                    <mat-checkbox
+                        color="primary"
+                        aria-label="Select all loaded references"
+                        [checked]="state.checked"
+                        [indeterminate]="state.indeterminate"
+                        [disabled]="selectionDisabled || !visibleIds.length"
+                        (change)="selection.toggle(visibleIds, $event.checked)"
+                    ></mat-checkbox>
+                </th>
+                }
                 <th scope="col">{{ target }} ID</th>
                 <th scope="col">Party ID</th>
                 <th scope="col">{{ scope }} ID</th>
@@ -29,8 +44,19 @@
             </tr>
         </thead>
         <tbody>
-            @for (row of rows; track row) {
-            <tr>
+            @for (row of rows; track row) { @let selected = selection?.selected().has(row.id) ?? false;
+            <tr [class.fb-catalog-selected]="selected">
+                @if (selection) {
+                <td class="fb-catalog-check">
+                    <mat-checkbox
+                        color="primary"
+                        [attr.aria-label]="'Select reference ' + (row.id || row.targetId)"
+                        [checked]="selected"
+                        [disabled]="selectionDisabled || !row.id"
+                        (change)="selection.toggle([row.id], $event.checked)"
+                    ></mat-checkbox>
+                </td>
+                }
                 <th scope="row">
                     @if (row.targetId; as id) {
                     <div class="reference-id">
@@ -98,7 +124,13 @@
                             <mat-icon>content_copy</mat-icon>Copy reference ID
                         </button>
                         }
-                        <button mat-menu-item type="button" class="fb-menu-danger" (click)="remove.emit(row.source)">
+                        <button
+                            mat-menu-item
+                            type="button"
+                            class="fb-menu-danger"
+                            [disabled]="selectionDisabled"
+                            (click)="remove.emit(row.source)"
+                        >
                             <mat-icon>delete_outline</mat-icon>Remove reference
                         </button>
                     </mat-menu>

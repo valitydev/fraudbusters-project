@@ -3,7 +3,16 @@ import { Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { BehaviorSubject, combineLatest, Observable, of, ReplaySubject, Subject } from 'rxjs';
-import { catchError, debounceTime, finalize, map, startWith, switchMap, tap } from 'rxjs/operators';
+import {
+    catchError,
+    debounceTime,
+    distinctUntilChanged,
+    finalize,
+    map,
+    startWith,
+    switchMap,
+    tap,
+} from 'rxjs/operators';
 
 import { Filter } from './model/filter';
 import { AuditRemoteService } from '../../api/audit';
@@ -52,8 +61,18 @@ export class AuditService {
             )
             .subscribe();
 
-        this.logs$ = combineLatest([this.searchFilter$, this.sort$]).pipe(
-            switchMap(([filter, sortOrder]) => {
+        const criteria$ = this.searchFilter$.pipe(
+            map((filter) => ({
+                searchValue: filter.user + '%',
+                objectTypes: filter.objectTypes,
+                commandTypes: filter.commandTypes,
+                from: this.datepipe.transform(filter.from, DateFormat._yyyyMMDdHHMmSs),
+                to: this.datepipe.transform(filter.to, DateFormat._yyyyMMDdHHMmSs),
+            })),
+            distinctUntilChanged((before, after) => JSON.stringify(before) === JSON.stringify(after))
+        );
+        this.logs$ = combineLatest([criteria$, this.sort$]).pipe(
+            switchMap(([criteria, sortOrder]) => {
                 let logs: CommandAudit[] = [];
                 return this.loadMoreAction$.pipe(
                     startWith(false),
@@ -62,11 +81,7 @@ export class AuditService {
                         this.inProgress$.next(true);
                         return this.auditRemoteService
                             .findLogs({
-                                searchValue: filter.user + '%',
-                                objectTypes: filter.objectTypes,
-                                commandTypes: filter.commandTypes,
-                                from: this.datepipe.transform(filter.from, DateFormat._yyyyMMDdHHMmSs),
-                                to: this.datepipe.transform(filter.to, DateFormat._yyyyMMDdHHMmSs),
+                                ...criteria,
                                 sortOrder,
                                 size: this.config.pageSize,
                                 lastId: last?.id == null ? null : String(last.id),

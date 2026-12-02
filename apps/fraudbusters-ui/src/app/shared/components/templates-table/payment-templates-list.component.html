@@ -1,6 +1,9 @@
 <div class="fb-catalog-scroll" tabindex="0" role="region" aria-label="Template table">
     <table class="fb-catalog-table" [attr.aria-label]="label">
         <colgroup>
+            @if (selection) {
+            <col class="fb-catalog-check-column" />
+            }
             <col class="id-column" />
             <col />
             <col class="fb-catalog-date-column" />
@@ -10,13 +13,24 @@
             <col class="actions-column" />
         </colgroup>
         <thead>
-            <tr fb-template-header [showAuthor]="showAuthor"></tr>
+            <tr
+                fb-template-header
+                [showAuthor]="showAuthor"
+                [selection]="selection"
+                [visibleIds]="visibleIds"
+                [selectionDisabled]="selectionDisabled"
+            ></tr>
         </thead>
         <tbody>
-            @for (template of rows; track byId($index, template)) {
+            @for (template of rows; track byId($index, template)) { @let selected =
+            selection?.selected().has(template.id) ?? undefined;
             <tr
                 fb-template-item
                 [template]="template"
+                [selected]="selected"
+                [class.fb-catalog-selected]="selected"
+                [selectionDisabled]="selectionDisabled"
+                (selectedChange)="selection?.toggle([template.id], $event)"
                 [showAuthor]="showAuthor"
                 [expanded]="expandedId === template.id"
                 [detailsId]="'payment-template-details-' + template.id"
@@ -30,7 +44,7 @@
                 [id]="'payment-template-details-' + template.id"
                 [hidden]="expandedId !== template.id"
             >
-                <td [attr.colspan]="showAuthor ? 5 : 4">
+                <td [attr.colspan]="4 + (showAuthor ? 1 : 0) + (selection ? 1 : 0)">
                     @if (expandedId === template.id) {
                     <div class="detail-toolbar">
                         <span>Full rule text</span>

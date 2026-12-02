@@ -1,5 +1,5 @@
 <div class="fb-catalog-scroll" tabindex="0" role="region" [attr.aria-label]="kind.title + ' table'">
-    <table class="fb-catalog-table" [attr.aria-label]="kind.title">
+    <table class="fb-catalog-table" role="table" [attr.aria-label]="kind.title">
         <colgroup>
             @if (selectable) {
             <col class="check-column" />
@@ -11,10 +11,10 @@
             <col class="time-column" />
             <col class="chevron-column" />
         </colgroup>
-        <thead>
-            <tr>
+        <thead role="rowgroup">
+            <tr role="row">
                 @if (selectable) {
-                <th scope="col" class="check">
+                <th scope="col" role="columnheader" class="check">
                     <mat-checkbox
                         color="primary"
                         aria-label="Select all loaded records"
@@ -23,28 +23,30 @@
                         [disabled]="!rows.length"
                         (change)="toggleAll.emit($event.checked)"
                     ></mat-checkbox>
+                    <span class="compact-label" aria-hidden="true">Select all loaded records</span>
                 </th>
                 }
-                <th scope="col">ID</th>
+                <th scope="col" role="columnheader">ID</th>
                 @for (column of kind.columns; track column) {
-                <th scope="col" [class.numeric]="column === 'amount'">
+                <th scope="col" role="columnheader" [class.numeric]="column === 'amount'">
                     {{ label(column) }}
                 </th>
                 }
-                <th scope="col">Event time</th>
-                <th scope="col"><span class="cdk-visually-hidden">Details</span></th>
+                <th scope="col" role="columnheader">Event time</th>
+                <th scope="col" role="columnheader"><span class="cdk-visually-hidden">Details</span></th>
             </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
             @for (row of rows; track trackRow($index, row)) {
             <tr
                 class="record"
+                role="row"
                 [class.open]="expanded.has(row.key)"
                 [class.selected]="selected?.has(row.key)"
                 (click)="expand(row, $event)"
             >
                 @if (selectable) {
-                <td class="check">
+                <td class="check" role="cell">
                     <mat-checkbox
                         color="primary"
                         [attr.aria-label]="'Select ' + row.id"
@@ -53,7 +55,7 @@
                     ></mat-checkbox>
                 </td>
                 }
-                <th scope="row">
+                <th scope="row" role="rowheader">
                     <span class="id-cell fb-catalog-row-label">
                         <span class="fb-catalog-mono">{{ row.id || '—' }}</span>
                         @if (row.id) {
@@ -70,7 +72,8 @@
                     </span>
                 </th>
                 @for (column of kind.columns; track column) {
-                <td [class.numeric]="column === 'amount'">
+                <td role="cell" [class.numeric]="column === 'amount'">
+                    <span class="compact-label" aria-hidden="true">{{ label(column) }}</span>
                     @if (column === 'party' || column === 'scope') { @if (column === 'party' ? row.partyId :
                     row.scopeId; as id) { @let columnLabel = label(column);
                     <span class="id-cell compact-id">
@@ -136,8 +139,11 @@
                     } } } }
                 </td>
                 }
-                <td class="fb-catalog-time">{{ (row.eventTime | date : 'yyyy-MM-dd HH:mm:ss') || '—' }}</td>
-                <td class="chevron">
+                <td class="fb-catalog-time" role="cell">
+                    <span class="compact-label" aria-hidden="true">Event time</span>
+                    {{ (row.eventTime | date : 'yyyy-MM-dd HH:mm:ss') || '—' }}
+                </td>
+                <td class="chevron" role="cell">
                     <button
                         type="button"
                         class="expand"
@@ -150,8 +156,8 @@
                 </td>
             </tr>
             @if (expanded.has(row.key)) {
-            <tr class="fb-catalog-detail-row">
-                <td [attr.colspan]="columnCount">
+            <tr class="fb-catalog-detail-row" role="row">
+                <td role="cell" [attr.colspan]="columnCount">
                     @if (row.details.length) {
                     <dl class="fb-catalog-details">
                         @for (item of row.details; track item) {

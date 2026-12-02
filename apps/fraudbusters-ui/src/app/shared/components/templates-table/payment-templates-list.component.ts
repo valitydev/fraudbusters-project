@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 
 import { Template } from '../../../api/fb-management/swagger-codegen/model/template';
 import { CopyToClipboardService } from '../../services/copy-to-clipboard.service';
+import { CatalogSelection } from '../../utils/catalog-selection';
 
 @Component({
     selector: 'fb-payment-templates-list',
@@ -12,7 +13,10 @@ import { CopyToClipboardService } from '../../services/copy-to-clipboard.service
 })
 export class PaymentTemplatesListComponent {
     @Input() label = 'Payment templates';
+    @Input() selection?: CatalogSelection;
+    @Input() selectionDisabled = false;
     rows: Template[] = [];
+    visibleIds: string[] = [];
     showAuthor = false;
 
     @Output()
@@ -31,6 +35,7 @@ export class PaymentTemplatesListComponent {
     @Input()
     set templates(templates: Template[]) {
         this.rows = templates;
+        this.visibleIds = templates.map(({ id }) => id).filter(Boolean);
         this.showAuthor = templates.some((template) => Boolean(template.modifiedByUser?.trim()));
         if (!templates.some((template) => template.id === this.expandedId)) {
             this.expandedId = undefined;

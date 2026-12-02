@@ -73,7 +73,8 @@ describe(AuditComponent.name, () => {
     });
 
     it('starts a new page sequence when filters change after loading more', () => {
-        const params = new BehaviorSubject({ userId: 'first-user' });
+        const initialParams = { userId: 'first-user', dateFrom: '2026-01-01', dateTo: '2026-01-02' };
+        const params = new BehaviorSubject<Record<string, string>>(initialParams);
         const insertTime = '2026-01-01T00:00:00Z';
         const findLogs = jasmine
             .createSpy('findLogs')
@@ -102,6 +103,16 @@ describe(AuditComponent.name, () => {
         const fixture = TestBed.createComponent(AuditComponent);
         fixture.detectChanges();
 
+        params.next({
+            ...initialParams,
+            dateFrom: '2026-01-01T00:00:00.000Z',
+            dateTo: '2026-01-02T00:00:00.000Z',
+            commandTypes: '["CREATE"]',
+            objectTypes: '["TEMPLATE"]',
+        });
+        fixture.detectChanges();
+        expect(findLogs).toHaveBeenCalledTimes(1);
+
         fixture.componentInstance.loadMore();
         fixture.detectChanges();
         expect(findLogs.calls.mostRecent().args[0]).toEqual(
@@ -109,7 +120,7 @@ describe(AuditComponent.name, () => {
         );
         expect(fixture.nativeElement.querySelector('tbody').rows.length).toBe(2);
 
-        params.next({ userId: 'second-user' });
+        params.next({ ...initialParams, userId: 'second-user' });
         fixture.detectChanges();
         expect(findLogs.calls.mostRecent().args[0]).toEqual(
             jasmine.objectContaining({ searchValue: 'second-user%', lastId: null, sortFieldValue: null })

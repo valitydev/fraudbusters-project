@@ -12,6 +12,8 @@ export class ActionsComponent {
     @Input()
     id: string;
 
+    @Input() removeDisabled = false;
+
     @Output()
     editItem = new EventEmitter<string>();
 

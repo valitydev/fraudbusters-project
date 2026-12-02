@@ -5,6 +5,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 
 import { LoadOnScrollDirective } from '../../directives/load-on-scroll.directive';
+import { CatalogSelection } from '../../utils/catalog-selection';
 import { CatalogSearchComponent } from '../catalog-search/catalog-search.component';
 
 @Component({
@@ -34,10 +35,12 @@ export class CatalogPanelComponent {
     @Input() summaryInFooter = false;
     @Input() busy = false;
     @Input() failed = false;
+    @Input() selection?: CatalogSelection;
     @Input() sort: string;
     @Input() sortOptions: readonly { value: string; label: string }[] = [];
 
     @Output() readonly sortChange = new EventEmitter<string>();
     @Output() readonly more = new EventEmitter<void>();
+    @Output() readonly removeSelected = new EventEmitter<void>();
     @Output() readonly retry = new EventEmitter<void>();
 }
