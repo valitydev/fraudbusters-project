@@ -5,6 +5,8 @@ import { AnalyticsComponent } from './analytics.component';
 import { AuthGuard, Roles } from '../../auth';
 import { BaseAnalyticsComponent } from './components/base/base-analytics.component';
 
+const ANALYTICS_ROLES = [Roles.FraudOfficer, Roles.FraudMonitoring];
+
 @NgModule({
     imports: [
         RouterModule.forChild([
@@ -12,13 +14,13 @@ import { BaseAnalyticsComponent } from './components/base/base-analytics.compone
                 path: '',
                 component: AnalyticsComponent,
                 canActivate: [AuthGuard],
-                data: { roles: [Roles.FraudOfficer] },
+                data: { roles: ANALYTICS_ROLES },
                 children: [
                     {
                         path: 'base',
                         component: BaseAnalyticsComponent,
                         canActivate: [AuthGuard],
-                        data: { roles: [Roles.FraudOfficer] },
+                        data: { roles: ANALYTICS_ROLES },
                     },
                     {
                         path: '',

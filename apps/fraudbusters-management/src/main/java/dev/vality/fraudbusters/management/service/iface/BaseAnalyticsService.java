@@ -1,5 +1,6 @@
 package dev.vality.fraudbusters.management.service.iface;
 
+import dev.vality.fraudbusters.management.service.clickhouse.AnalyticsOperation;
 import dev.vality.swag.fraudbusters.management.model.SplitUnit;
 
 import java.util.List;
@@ -7,18 +8,20 @@ import java.util.Map;
 
 public interface BaseAnalyticsService {
 
-    Integer getBlockedFraudPaymentsCount(Map<String, String> params);
+    Integer getBlockedCount(AnalyticsOperation operation, Map<String, String> params);
 
-    Float getBlockedFraudPaymentsCountRatio(Map<String, String> params);
+    Float getBlockedCountRatio(AnalyticsOperation operation, Map<String, String> params);
 
-    Float getBlockedFraudPaymentsSum(Map<String, String> params);
+    Float getBlockedSum(AnalyticsOperation operation, Map<String, String> params);
 
-    Integer getFraudPaymentsCount(Map<String, String> params);
+    Integer getCheckedCount(AnalyticsOperation operation, Map<String, String> params);
 
-    List<Map<String, String>> getFraudPaymentsResultsSummary(Map<String, String> params);
+    List<Map<String, String>> getResultsSummary(AnalyticsOperation operation, Map<String, String> params);
 
-    List<Map<String, String>> getFraudPaymentsScoreSplitCountRatio(Map<String, String> params, SplitUnit splintUnit);
+    List<Map<String, String>> getScoreSplitCountRatio(AnalyticsOperation operation,
+                                                      Map<String, String> params,
+                                                      SplitUnit splitUnit);
 
-    List<String> getCurrencies();
+    List<String> getCurrencies(AnalyticsOperation operation);
 
 }

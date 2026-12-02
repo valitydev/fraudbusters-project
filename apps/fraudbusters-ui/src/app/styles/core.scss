@@ -415,6 +415,59 @@ pre {
     background: var(--fb-info-dot);
 }
 
+.fb-switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid var(--fb-line, #dde1eb);
+    border-radius: 10px;
+    background: var(--fb-surface, #fff);
+}
+
+.fb-switch-label {
+    padding-inline: 8px 4px;
+    color: var(--fb-muted, #625f74);
+    font-size: 13px;
+}
+
+.fb-switch-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--fb-radius-control);
+    background: transparent;
+    color: var(--fb-text, #252335);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: var(--fb-raised, #f5f6fa);
+    }
+
+    &[aria-checked='true'] {
+        border-color: var(--fb-accent, #6741b7);
+        background: var(--fb-selected, #eee9fc);
+        color: var(--fb-accent, #6741b7);
+        font-weight: 600;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--fb-accent, #6741b7);
+    }
+
+    .mat-icon {
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+    }
+}
+
 // Page wrappers: a column of page blocks and a header row with the back button and title.
 .fb-page {
     display: flex;

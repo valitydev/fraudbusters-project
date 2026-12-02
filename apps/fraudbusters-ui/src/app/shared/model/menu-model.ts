@@ -4,15 +4,15 @@ import { Roles } from '../../auth';
 export class MenuModel {
     public static navItems: NavItem[] = [
         {
+            displayName: 'Analytics',
+            iconName: 'pie_chart',
+            route: 'analytics',
+            roles: [Roles.FraudOfficer, Roles.FraudMonitoring],
+        },
+        {
             displayName: 'Payments',
             iconName: 'credit_card',
             children: [
-                {
-                    displayName: 'Analytics',
-                    iconName: 'pie_chart',
-                    route: 'analytics',
-                    roles: [Roles.FraudMonitoring],
-                },
                 {
                     displayName: 'Templates',
                     iconName: 'description',

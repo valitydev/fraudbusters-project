@@ -38,23 +38,23 @@
     <p class="date-error" role="alert">Enter a valid UTC date range. Earlier results use the last valid selection.</p>
     }
     <div class="filter-fields">
-        <label for="analytics-merchant">
-            Merchant
+        <label for="analytics-party">
+            {{ labels.party }}
             <input
                 class="fb-filter-control fb-control-mono"
-                id="analytics-merchant"
+                id="analytics-party"
                 formControlName="partyId"
-                placeholder="Merchant ID (e.g. party-wb-id)"
+                [placeholder]="labels.partyPlaceholder"
                 autocomplete="off"
             />
         </label>
-        <label for="analytics-shop">
-            Shop
+        <label for="analytics-scope">
+            {{ labels.scope }}
             <input
                 class="fb-filter-control fb-control-mono"
-                id="analytics-shop"
-                formControlName="shopId"
-                placeholder="Shop ID (e.g. shop-wb-id)"
+                id="analytics-scope"
+                formControlName="scopeId"
+                [placeholder]="labels.scopePlaceholder"
                 autocomplete="off"
             />
         </label>
@@ -81,12 +81,12 @@
         </button>
     </div>
     @if (!currencies.length) {
-    <p class="date-error" role="status">No currencies are available for payment analytics.</p>
+    <p class="date-error" role="status">No currencies are available for {{ labels.noun }} analytics.</p>
     } @if (busy) {
     <mat-progress-bar class="filter-progress" mode="indeterminate" aria-label="Loading analytics"></mat-progress-bar>
     }
 </form>
 } @else {
-<span class="cdk-visually-hidden" role="status">Loading payment filters…</span>
+<span class="cdk-visually-hidden" role="status">Loading analytics filters…</span>
 <fb-chase-loader class="fb-delayed-loader"></fb-chase-loader>
 }

@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 
-import { Series } from '../../../sections/analytics/model/chart-data';
-import { RiskScoreOffsetCountRatio } from '../../fb-management/swagger-codegen/model/riskScoreOffsetCountRatio';
-import { SplitRiskScoreCountRatioResponse } from '../../fb-management/swagger-codegen/model/splitRiskScoreCountRatioResponse';
+import { Series } from '../../sections/analytics/model/chart-data';
+import { RiskScoreOffsetCountRatio } from '../fb-management/swagger-codegen/model/riskScoreOffsetCountRatio';
+import { SplitRiskScoreCountRatioResponse } from '../fb-management/swagger-codegen/model/splitRiskScoreCountRatioResponse';
 
 @Injectable()
 export class RiskSeriesMapperService {

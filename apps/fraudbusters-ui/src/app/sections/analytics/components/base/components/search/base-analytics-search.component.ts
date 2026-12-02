@@ -3,11 +3,13 @@ import { Component, DestroyRef, EventEmitter, inject, Input, OnInit, Output } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { of } from 'rxjs';
-import { catchError, debounceTime, map, switchMap, take } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { catchError, distinctUntilChanged, debounceTime, map, switchMap, take } from 'rxjs/operators';
 
+import { AnalyticsOperation, analyticsOperation } from '../../../../../../api/analytics';
 import { DateTimeRange } from '../../../../../../shared/components/datetime-range/datetime-range.component';
 import { DateFormat } from '../../../../../../shared/constants/date-format';
+import { ANALYTICS_OPERATION_LABELS, AnalyticsOperationLabels } from '../../analytics-operation-labels';
 import {
     ANALYTICS_PERIODS,
     BaseAnalyticsUtilService,
@@ -28,10 +30,14 @@ export class BaseAnalyticsSearchComponent implements OnInit {
     @Output() readonly filtersReset = new EventEmitter<void>();
 
     readonly periods = ANALYTICS_PERIODS;
-    readonly currencies$ = this.analytics.currencies$.pipe(catchError(() => of([])));
+    readonly operation$: Observable<AnalyticsOperation> = this.route.queryParamMap.pipe(
+        map((query) => analyticsOperation(query.get('operation'))),
+        distinctUntilChanged()
+    );
+    readonly currencies$ = this.operation$.pipe(switchMap((operation) => this.currenciesOf(operation)));
     readonly form = this.fb.nonNullable.group({
         partyId: '',
-        shopId: '',
+        scopeId: '',
         type: '',
         time: DEFAULT_ANALYTICS_PERIOD as string,
         from: { value: '', disabled: true },
@@ -40,6 +46,7 @@ export class BaseAnalyticsSearchComponent implements OnInit {
     readonly now = new Date();
     /** "Reset to 7 days" in the picker: today and the six days before it. */
     readonly sixDays = 6 * 24 * 60 * 60 * 1000;
+    operation: AnalyticsOperation = 'payments';
     private readonly destroyRef = inject(DestroyRef);
 
     constructor(
@@ -56,6 +63,10 @@ export class BaseAnalyticsSearchComponent implements OnInit {
         return time === 'custom' && !this.dates.resolveRange(time, from, to);
     }
 
+    get labels(): AnalyticsOperationLabels {
+        return ANALYTICS_OPERATION_LABELS[this.operation];
+    }
+
     get granularity(): string {
         const { time, from, to } = this.form.getRawValue();
         const unit = this.dates.resolveRange(time, from, to)?.splitUnit;
@@ -63,27 +74,37 @@ export class BaseAnalyticsSearchComponent implements OnInit {
     }
 
     ngOnInit(): void {
-        this.currencies$
+        this.route.queryParamMap
             .pipe(
-                take(1),
-                switchMap((currencies) => this.route.queryParamMap.pipe(map((query) => ({ currencies, query })))),
+                switchMap((query) =>
+                    this.currenciesOf(analyticsOperation(query.get('operation'))).pipe(
+                        take(1),
+                        map((currencies) => ({ currencies, query }))
+                    )
+                ),
                 takeUntilDestroyed(this.destroyRef)
             )
             .subscribe(({ currencies, query }) => {
+                this.operation = analyticsOperation(query.get('operation'));
                 if (currencies?.length) {
                     this.loadFilters(query, currencies);
+                } else {
+                    this.analytics.clear();
                 }
             });
         this.form.valueChanges.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-            const { partyId, shopId, type, time, from, to } = this.form.getRawValue();
+            const { partyId, scopeId, type, time, from, to } = this.form.getRawValue();
             if (!type || this.invalidRange) {
                 return;
             }
+            const payouts = this.operation === 'payouts';
             void this.router.navigate([], {
                 relativeTo: this.route,
                 queryParams: {
+                    operation: payouts ? this.operation : null,
                     partyId: partyId.trim() || null,
-                    shopId: shopId.trim() || null,
+                    shopId: payouts ? null : scopeId.trim() || null,
+                    walletId: payouts ? scopeId.trim() || null : null,
                     type,
                     time,
                     from: time === 'custom' ? from : null,
@@ -124,15 +145,15 @@ export class BaseAnalyticsSearchComponent implements OnInit {
     }
 
     hasActiveFilters(defaultCurrency: string): boolean {
-        const { partyId, shopId, type, time } = this.form.getRawValue();
-        return !!(partyId || shopId || type !== defaultCurrency || time !== DEFAULT_ANALYTICS_PERIOD);
+        const { partyId, scopeId, type, time } = this.form.getRawValue();
+        return !!(partyId || scopeId || type !== defaultCurrency || time !== DEFAULT_ANALYTICS_PERIOD);
     }
 
     resetFilters(defaultCurrency: string): void {
         const range = this.dates.resolveRange(DEFAULT_ANALYTICS_PERIOD);
         this.form.patchValue({
             partyId: '',
-            shopId: '',
+            scopeId: '',
             type: defaultCurrency,
             time: DEFAULT_ANALYTICS_PERIOD,
             from: this.dates.dateInputValue(range.from),
@@ -157,23 +178,28 @@ export class BaseAnalyticsSearchComponent implements OnInit {
         const type = currencies.includes(query.get('type')) ? query.get('type') : currencies[0];
         const time = query.get('time') || DEFAULT_ANALYTICS_PERIOD;
         const partyId = query.get('partyId') || '';
-        const shopId = query.get('shopId') || '';
+        const scopeId = query.get(this.operation === 'payouts' ? 'walletId' : 'shopId') || '';
         const fromDate = query.get('from') || '';
         const toDate = query.get('to') || '';
         const range = this.dates.resolveRange(time, fromDate, toDate);
         const from = time === 'custom' ? fromDate : this.dates.dateInputValue(range.from);
         const to = time === 'custom' ? toDate : this.dates.dateInputValue(range.to);
-        this.form.setValue({ partyId, shopId, type, time, from, to }, { emitEvent: false });
+        this.form.setValue({ partyId, scopeId, type, time, from, to }, { emitEvent: false });
         this.updateDateControls();
         if (range) {
             this.analytics.search({
+                operation: this.operation,
                 fromTime: this.datePipe.transform(range.from, DateFormat._yyyyMMDdHHMmSs, 'UTC'),
                 toTime: this.datePipe.transform(range.to, DateFormat._yyyyMMDdHHMmSs, 'UTC'),
                 currency: type,
-                merchantId: partyId || undefined,
-                shopId: shopId || undefined,
+                partyId: partyId || undefined,
+                scopeId: scopeId || undefined,
                 splitUnit: range.splitUnit,
             });
         }
+    }
+
+    private currenciesOf(operation: AnalyticsOperation): Observable<string[]> {
+        return this.analytics.currencies$(operation).pipe(catchError(() => of([])));
     }
 }

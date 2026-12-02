@@ -16,13 +16,13 @@
                 Add entries to the {{ payout ? 'payout' : 'payment' }} lists one by one or from CSV.
             </p>
         </div>
-        <div class="target-switch" role="radiogroup" aria-label="Target list">
-            <span class="target-label">Target list</span>
+        <div class="fb-switch" role="radiogroup" aria-label="Target list">
+            <span class="fb-switch-label">Target list</span>
             @for (type of listTypes; track type) {
             <button
                 type="button"
                 role="radio"
-                class="target-option"
+                class="fb-switch-option"
                 [attr.aria-checked]="listType === type"
                 [disabled]="saving"
                 (click)="setListType(type)"

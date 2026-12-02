@@ -18,6 +18,10 @@ import dev.vality.swag.fraudbusters.management.model.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -30,13 +34,17 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static dev.vality.fraudbusters.management.constant.AnalyticsResultField.*;
 import static dev.vality.swag.fraudbusters.management.model.SplitUnit.DAY;
 import static dev.vality.swag.fraudbusters.management.model.SplitUnit.MONTH;
 import static java.time.ZoneOffset.UTC;
 import static org.junit.jupiter.api.Assertions.*;
+import static dev.vality.fraudbusters.management.service.clickhouse.AnalyticsQuery.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -520,5 +528,140 @@ class AnalyticsResourceTest {
 
         assertTrue(response.getResult().stream().anyMatch(currency -> currency.equals(rubCurrency)));
         assertTrue(response.getResult().stream().anyMatch(currency -> currency.equals(eurCurrency)));
+    }
+
+    static Stream<Arguments> payoutEndpoints() {
+        return Stream.of(
+                Arguments.of("/analytics/fraud-payouts/count", FRAUD_PAYOUTS_COUNT),
+                Arguments.of("/analytics/fraud-payouts/blocked/count", BLOCKED_FRAUD_PAYOUTS_COUNT),
+                Arguments.of("/analytics/fraud-payouts/blocked/count/ratio", BLOCKED_FRAUD_PAYOUTS_COUNT_RATIO),
+                Arguments.of("/analytics/fraud-payouts/blocked/sum", BLOCKED_FRAUD_PAYOUTS_SUM),
+                Arguments.of("/analytics/fraud-payouts/results/summary", FRAUD_PAYOUTS_RESULTS_SUMMARY));
+    }
+
+    @ParameterizedTest
+    @MethodSource("payoutEndpoints")
+    void shouldQueryPayoutChecksByPartyAndWallet(String path, String statement) throws Exception {
+        when(warehouseQueryService.execute(any(Query.class))).thenReturn(new Result().setValues(List.of()));
+
+        mockMvc.perform(get(path)
+                        .queryParam("fromTime", "2022-06-22T06:12:27Z")
+                        .queryParam("toTime", "2022-06-30T06:12:27Z")
+                        .queryParam(CURRENCY, "KZT")
+                        .queryParam("partyId", "party-1")
+                        .queryParam("walletId", "wallet-1"))
+                .andExpect(status().isOk());
+
+        Query query = capturedQuery();
+        assertEquals(statement, query.getStatement());
+        assertThat(query.getParams())
+                .containsEntry("from", "2022-06-22T06:12:27Z")
+                .containsEntry("to", "2022-06-30T06:12:27Z")
+                .containsEntry(CURRENCY, "KZT")
+                .containsEntry("partyId", "party-1")
+                .containsEntry("walletId", "wallet-1")
+                .doesNotContainKey("shopId");
+    }
+
+    @Test
+    void shouldMatchAnyPartyAndWalletWhenPayoutFiltersAreEmpty() throws Exception {
+        when(warehouseQueryService.execute(any(Query.class))).thenReturn(new Result());
+
+        mockMvc.perform(get("/analytics/fraud-payouts/blocked/count")
+                        .queryParam("fromTime", "2022-06-22T06:12:27Z")
+                        .queryParam("toTime", "2022-06-30T06:12:27Z")
+                        .queryParam(CURRENCY, "KZT"))
+                .andExpect(status().isOk());
+
+        assertThat(capturedQuery().getParams())
+                .containsEntry("partyId", "%")
+                .containsEntry("walletId", "%");
+    }
+
+    @Test
+    void getBlockedFraudPayoutsCount() throws Exception {
+        int count = 7;
+        when(warehouseQueryService.execute(any(Query.class))).thenReturn(TestObjectFactory.testResult(COUNT, count));
+
+        MvcResult result = mockMvc.perform(get("/analytics/fraud-payouts/blocked/count")
+                        .queryParam("fromTime", "2022-06-22T06:12:27Z")
+                        .queryParam("toTime", "2022-06-30T06:12:27Z")
+                        .queryParam(CURRENCY, "KZT")
+                        .queryParam("walletId", "wallet-1"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        var countResponse = objectMapper.readValue(result.getResponse().getContentAsString(), CountResponse.class);
+
+        assertEquals(count, countResponse.getCount());
+    }
+
+    @Test
+    void getFraudPayoutsScoreSplitCountRatioByDay() throws Exception {
+        Row row = TestObjectFactory.testRow(TestObjectFactory.testRiskScoreOffsetCountRatioByDayRowFieldsMap());
+        when(warehouseQueryService.execute(any(Query.class))).thenReturn(TestObjectFactory.testResult(List.of(row)));
+
+        MvcResult mvcResult = mockMvc.perform(get("/analytics/fraud-payouts/scores/split-count/ratio")
+                        .queryParam("fromTime", "2022-06-22T06:12:27Z")
+                        .queryParam("toTime", "2022-06-30T06:12:27Z")
+                        .queryParam(CURRENCY, "KZT")
+                        .queryParam("walletId", "wallet-1")
+                        .queryParam("splitUnit", DAY.getValue()))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        var response = objectMapper.readValue(mvcResult.getResponse().getContentAsString(),
+                SplitRiskScoreCountRatioResponse.class);
+
+        assertEquals(DAY, response.getSplitUnit());
+        assertEquals(4, response.getOffsetCountRatios().size());
+        assertTrue(hasCorrectCountRatio(response, row, FATAL_SCORE));
+        Query query = capturedQuery();
+        assertThat(query.getStatement())
+                .contains("FROM fraud.withdrawal_check")
+                .contains("timestamp as day")
+                .doesNotContain("%1$s");
+        assertThat(query.getParams()).containsEntry("walletId", "wallet-1");
+    }
+
+    @Test
+    void getPayoutCurrencies() throws Exception {
+        Row row = TestObjectFactory.testRow(Map.of(CURRENCY, "USD"));
+        when(warehouseQueryService.execute(any(Query.class))).thenReturn(TestObjectFactory.testResult(List.of(row)));
+
+        MvcResult mvcResult = mockMvc.perform(get("/analytics/fraud-payouts/currencies"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        var response = objectMapper.readValue(mvcResult.getResponse().getContentAsString(), ListResponse.class);
+
+        assertEquals(List.of("USD"), response.getResult());
+        assertEquals(PAYOUT_CURRENCIES, capturedQuery().getStatement());
+    }
+
+    @Test
+    void shouldQueryBlockedPaymentsFromInspectionResults() throws Exception {
+        when(warehouseQueryService.execute(any(Query.class))).thenReturn(new Result());
+
+        mockMvc.perform(get("/analytics/fraud-payments/blocked/sum")
+                        .queryParam("fromTime", "2022-06-22T06:12:27Z")
+                        .queryParam("toTime", "2022-06-30T06:12:27Z")
+                        .queryParam(CURRENCY, "KZT")
+                        .queryParam("merchantId", "1234")
+                        .queryParam("shopId", "5678"))
+                .andExpect(status().isOk());
+
+        Query query = capturedQuery();
+        assertEquals(BLOCKED_FRAUD_PAYMENTS_SUM, query.getStatement());
+        assertThat(query.getParams())
+                .containsEntry("partyId", "1234")
+                .containsEntry("shopId", "5678")
+                .doesNotContainKey("walletId");
+    }
+
+    private Query capturedQuery() {
+        ArgumentCaptor<Query> captor = ArgumentCaptor.forClass(Query.class);
+        verify(warehouseQueryService).execute(captor.capture());
+        return captor.getValue();
     }
 }
