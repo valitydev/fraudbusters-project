@@ -86,10 +86,10 @@
                         type="text"
                         autocomplete="off"
                         required
-                        placeholder="e.g. fraud@example.com, risk@example.com"
+                        [placeholder]="destinationHelp.placeholder"
                         aria-describedby="channel-destination-hint"
                     />
-                    <p id="channel-destination-hint">Email addresses separated by commas.</p>
+                    <p id="channel-destination-hint">{{ destinationHelp.hint }}</p>
                 </div>
             </div>
         </section>
