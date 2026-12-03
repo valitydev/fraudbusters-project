@@ -91,21 +91,18 @@ public class NotificationProcessorImplTest {
                 .where(NOTIFICATION.NAME.eq(successNotification.getName()))
                 .fetchOne(NOTIFICATION.ID);
 
-        // Within the 1s frequency the notification is not due, so nothing is queried or sent.
         int reportsAfterFirstRun = dslContext.fetchCount(REPORT, REPORT.NOTIFICATION_ID.eq(notificationId));
         notificationProcessor.process();
 
         assertEquals(reportsAfterFirstRun, dslContext.fetchCount(REPORT, REPORT.NOTIFICATION_ID.eq(notificationId)));
         verify(mailSenderService, times(1)).send(any());
 
-        // Once due, the same rows as in the last sent report are skipped.
         Thread.sleep(1100L);
         notificationProcessor.process();
 
         assertEquals(ReportStatus.skipped, lastReportStatus(notificationId));
         verify(mailSenderService, times(1)).send(any());
 
-        // A new row is reported.
         when(queryService.query(anyString())).thenReturn(List.of(Map.of("shopId", TestObjectsFactory.randomString())));
         Thread.sleep(1100L);
         notificationProcessor.process();

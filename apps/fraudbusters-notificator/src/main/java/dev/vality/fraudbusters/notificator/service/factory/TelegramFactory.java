@@ -39,7 +39,6 @@ public class TelegramFactory {
                 .map(QueryResult::getResults)
                 .orElse(List.of());
         var report = telegramReportFormatter.format(subject, reportModel.getNotificationTemplate().getSkeleton(), rows);
-        // The CSV is only needed for the rows the message could not show.
         return Optional.of(Message.builder()
                 .content(report.text())
                 .to(initRecipient(channel))

@@ -34,7 +34,6 @@ public class NotificationServiceImpl implements NotificationService {
     public void send(ReportModel reportModel) {
         log.info("NotificationServiceImpl start send notification");
         Report report = reportModel.getCurrentReport();
-        // A notification is an alert: an empty result or rows already sent last time have nothing new to report.
         if (!hasRows(report) || !changeQueryResultFilter.test(reportModel)) {
             report.setStatus(ReportStatus.skipped);
             reportNotificationDao.insert(report);

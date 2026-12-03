@@ -30,7 +30,6 @@ public class TelegramSenderServiceImpl implements TelegramSenderService {
 
             SendMessage sendMessage = new SendMessage();
             sendMessage.setChatId(message.getTo()[0]);
-            // The content is HTML built by TelegramReportFormatter.
             sendMessage.setText(message.getContent());
             sendMessage.setParseMode(ParseMode.HTML);
             sendMessage.setDisableWebPagePreview(true);

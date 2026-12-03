@@ -52,9 +52,6 @@ public class ChangeQueryResultFilter implements Predicate<ReportModel> {
                 .orElseGet(ArrayList::new);
     }
 
-    /**
-     * Columns that identify a row, from the template's basic params.
-     */
     private List<String> keyColumns(String basicParams) {
         if (basicParams == null || basicParams.isBlank()) {
             return List.of();
@@ -65,9 +62,6 @@ public class ChangeQueryResultFilter implements Predicate<ReportModel> {
                 .toList();
     }
 
-    /**
-     * The row's identity: its key columns, or the whole row when the template names none of its columns.
-     */
     private String concatConcreteValues(List<String> keys, Map<String, String> map) {
         boolean wholeRow = keys.stream().noneMatch(map::containsKey);
         return map.entrySet().stream()

@@ -6,10 +6,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Parses a duration such as {@code 10m}, {@code 60m}, {@code 7d} or {@code 30d}: a positive number followed by
- * {@code s}, {@code m}, {@code h} or {@code d}.
- */
 @Service
 public class PeriodParser {
 
@@ -20,9 +16,6 @@ public class PeriodParser {
             "h", 60 * 60 * 1000L,
             "d", 24 * 60 * 60 * 1000L);
 
-    /**
-     * Returns the duration in milliseconds, or 0 when the value is not a duration.
-     */
     public Long parse(String period) {
         Matcher matcher = DURATION.matcher(period == null ? "" : period.strip());
         if (!matcher.matches()) {

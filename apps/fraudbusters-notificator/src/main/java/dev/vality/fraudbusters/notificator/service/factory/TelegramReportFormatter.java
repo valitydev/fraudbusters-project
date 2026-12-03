@@ -9,15 +9,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
-/**
- * Renders a notification report as a Telegram HTML message, so the result can be read in the chat
- * without opening the CSV. Narrow results become a monospace table, wide ones a list of rows.
- */
 @Component
 public class TelegramReportFormatter {
 
     static final int MAX_ROWS = 10;
-    // Telegram allows 4096 characters per message; keep room for the header and footer.
     static final int MAX_BODY_LENGTH = 3000;
     static final int MAX_TABLE_WIDTH = 40;
     static final int MAX_TABLE_CELL = 24;
@@ -26,11 +21,6 @@ public class TelegramReportFormatter {
     private static final String SKELETON_PLACEHOLDER = "<>";
     private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
 
-    /**
-     * @param subject     notification subject, shown as the title
-     * @param description template text; blank or the {@code <>} placeholder is left out
-     * @param rows        query result
-     */
     public TelegramReport format(String subject, String description, List<Map<String, String>> rows) {
         List<Map<String, String>> result = rows == null ? List.of() : rows;
         StringBuilder text = new StringBuilder("<b>").append(escape(subject)).append("</b>\n");
@@ -74,9 +64,6 @@ public class TelegramReportFormatter {
         return new TelegramReport(text.toString(), complete);
     }
 
-    /**
-     * Adds rendered rows while they fit in {@link #MAX_ROWS} and {@link #MAX_BODY_LENGTH}.
-     */
     private int appendWithinBudget(List<String> target, List<String> rendered, String separator) {
         int length = target.stream().mapToInt(line -> line.length() + separator.length()).sum();
         int shown = 0;
@@ -100,9 +87,6 @@ public class TelegramReportFormatter {
         return block.toString();
     }
 
-    /**
-     * Numeric columns, header included, are right-aligned so the amounts line up.
-     */
     private String tableLine(List<String> cells, List<Integer> widths, List<Boolean> numeric) {
         List<String> parts = new ArrayList<>();
         for (int i = 0; i < cells.size(); i++) {
@@ -156,10 +140,6 @@ public class TelegramReportFormatter {
         return value == null ? "" : value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    /**
-     * @param text     HTML message text
-     * @param complete whether every row is in the text; otherwise the CSV should be attached
-     */
     public record TelegramReport(String text, boolean complete) {
     }
 }
