@@ -4,7 +4,9 @@ import dev.vality.fraudbusters.notificator.dao.ReportNotificationDao;
 import dev.vality.fraudbusters.notificator.dao.domain.enums.ReportStatus;
 import dev.vality.fraudbusters.notificator.dao.domain.tables.pojos.Channel;
 import dev.vality.fraudbusters.notificator.dao.domain.tables.pojos.Report;
+import dev.vality.fraudbusters.notificator.domain.QueryResult;
 import dev.vality.fraudbusters.notificator.domain.ReportModel;
+import dev.vality.fraudbusters.notificator.serializer.QueryResultSerde;
 import dev.vality.fraudbusters.notificator.service.factory.MailFactory;
 import dev.vality.fraudbusters.notificator.service.factory.TelegramFactory;
 import dev.vality.fraudbusters.notificator.service.filter.ChangeQueryResultFilter;
@@ -26,13 +28,16 @@ public class NotificationServiceImpl implements NotificationService {
     private final MailFactory mailFactory;
     private final TelegramFactory telegramFactory;
     private final ChangeQueryResultFilter changeQueryResultFilter;
+    private final QueryResultSerde queryResultSerde;
 
     @Override
     public void send(ReportModel reportModel) {
         log.info("NotificationServiceImpl start send notification");
         Report report = reportModel.getCurrentReport();
-        if (!changeQueryResultFilter.test(reportModel)) {
+        // A notification is an alert: an empty result or rows already sent last time have nothing new to report.
+        if (!hasRows(report) || !changeQueryResultFilter.test(reportModel)) {
             report.setStatus(ReportStatus.skipped);
+            reportNotificationDao.insert(report);
             log.info("NotificationServiceImpl skipped: {}", report);
             return;
         }
@@ -80,4 +85,12 @@ public class NotificationServiceImpl implements NotificationService {
             }
         }, () -> report.setStatus(ReportStatus.failed));
     }
+
+    private boolean hasRows(Report report) {
+        return queryResultSerde.deserialize(report.getResult())
+                .map(QueryResult::getResults)
+                .filter(rows -> !rows.isEmpty())
+                .isPresent();
+    }
+
 }

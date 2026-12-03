@@ -87,23 +87,37 @@ public class NotificationProcessorImplTest {
         QueryResult queryResult = objectMapper.readValue(result, QueryResult.class);
         assertEquals(shopId, queryResult.getResults().get(0).get("shopId"));
 
+        Long notificationId = dslContext.select(NOTIFICATION.ID).from(NOTIFICATION)
+                .where(NOTIFICATION.NAME.eq(successNotification.getName()))
+                .fetchOne(NOTIFICATION.ID);
+
+        // Within the 1s frequency the notification is not due, so nothing is queried or sent.
+        int reportsAfterFirstRun = dslContext.fetchCount(REPORT, REPORT.NOTIFICATION_ID.eq(notificationId));
         notificationProcessor.process();
 
-        notificationByStatus = dslContext.selectFrom(REPORT).where(REPORT.ID.in(
-                        dslContext.select(DSL.max(REPORT.ID)).from(REPORT)
-                                .where(REPORT.STATUS.eq(ReportStatus.created))))
-                .fetch();
-        assertEquals(0L, notificationByStatus.size());
+        assertEquals(reportsAfterFirstRun, dslContext.fetchCount(REPORT, REPORT.NOTIFICATION_ID.eq(notificationId)));
+        verify(mailSenderService, times(1)).send(any());
 
-        Thread.sleep(1000L);
-
+        // Once due, the same rows as in the last sent report are skipped.
+        Thread.sleep(1100L);
         notificationProcessor.process();
 
-        notificationByStatus = dslContext.selectFrom(REPORT).where(REPORT.ID.in(
-                        dslContext.select(DSL.max(REPORT.ID)).from(REPORT)
-                                .where(REPORT.STATUS.eq(ReportStatus.skipped))))
-                .fetch();
-        assertEquals(0L, notificationByStatus.size());
-        verify(mailSenderService, times(3)).send(any());
+        assertEquals(ReportStatus.skipped, lastReportStatus(notificationId));
+        verify(mailSenderService, times(1)).send(any());
+
+        // A new row is reported.
+        when(queryService.query(anyString())).thenReturn(List.of(Map.of("shopId", TestObjectsFactory.randomString())));
+        Thread.sleep(1100L);
+        notificationProcessor.process();
+
+        assertEquals(ReportStatus.send, lastReportStatus(notificationId));
+        verify(mailSenderService, times(2)).send(any());
+    }
+
+    private ReportStatus lastReportStatus(Long notificationId) {
+        return dslContext.selectFrom(REPORT)
+                .where(REPORT.ID.eq(dslContext.select(DSL.max(REPORT.ID)).from(REPORT)
+                        .where(REPORT.NOTIFICATION_ID.eq(notificationId))))
+                .fetchOne(REPORT.STATUS);
     }
 }

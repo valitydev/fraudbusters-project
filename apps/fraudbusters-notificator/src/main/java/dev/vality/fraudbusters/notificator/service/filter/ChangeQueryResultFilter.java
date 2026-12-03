@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,8 +32,7 @@ public class ChangeQueryResultFilter implements Predicate<ReportModel> {
                 if (oldReportResult.isEmpty()) {
                     return true;
                 }
-                String groupParams = reportModel.getNotificationTemplate().getBasicParams();
-                List<String> keys = List.of(groupParams.split(","));
+                List<String> keys = keyColumns(reportModel.getNotificationTemplate().getBasicParams());
 
                 List<String> groupedKeys = parseGroupedKeys(oldReportResult, keys);
 
@@ -52,9 +52,26 @@ public class ChangeQueryResultFilter implements Predicate<ReportModel> {
                 .orElseGet(ArrayList::new);
     }
 
+    /**
+     * Columns that identify a row, from the template's basic params.
+     */
+    private List<String> keyColumns(String basicParams) {
+        if (basicParams == null || basicParams.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(basicParams.split(","))
+                .map(String::strip)
+                .filter(key -> !key.isEmpty())
+                .toList();
+    }
+
+    /**
+     * The row's identity: its key columns, or the whole row when the template names none of its columns.
+     */
     private String concatConcreteValues(List<String> keys, Map<String, String> map) {
+        boolean wholeRow = keys.stream().noneMatch(map::containsKey);
         return map.entrySet().stream()
-                .filter(entry -> keys.contains(entry.getKey()))
+                .filter(entry -> wholeRow || keys.contains(entry.getKey()))
                 .sorted(Map.Entry.comparingByKey())
                 .map(Map.Entry::getValue)
                 .collect(Collectors.joining("-"));

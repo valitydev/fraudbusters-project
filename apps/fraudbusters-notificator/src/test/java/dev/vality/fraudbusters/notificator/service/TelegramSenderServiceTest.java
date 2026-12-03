@@ -10,7 +10,9 @@ import dev.vality.fraudbusters.notificator.service.iface.TelegramSenderService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.mockito.ArgumentCaptor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.telegram.telegrambots.meta.api.methods.ParseMode;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
@@ -48,6 +50,19 @@ class TelegramSenderServiceTest extends AbstractIntegrationTest {
         assertTrue(result);
         verify(telegramNotificationBot, times(1)).execute(any(SendMessage.class));
         verify(telegramNotificationBot, never()).execute(any(SendDocument.class));
+    }
+
+    @Test
+    void shouldSendContentAsHtmlWithoutLinkPreview() throws TelegramSendException, TelegramApiException {
+        Message message = createTestMessage();
+        ArgumentCaptor<SendMessage> sent = ArgumentCaptor.forClass(SendMessage.class);
+
+        telegramSenderService.send(message);
+
+        verify(telegramNotificationBot).execute(sent.capture());
+        assertEquals("Test message content", sent.getValue().getText());
+        assertEquals(ParseMode.HTML, sent.getValue().getParseMode());
+        assertTrue(sent.getValue().getDisableWebPagePreview());
     }
 
     @Test

@@ -57,4 +57,43 @@ public class ChangeQueryResultFilterTest {
 
         assertTrue(test);
     }
+
+    @Test
+    void comparesWholeRowsWhenTemplateHasNoBasicParams() {
+        String sent = "{\"results\":[{\"cardToken\":\"tok-1\",\"sm\":\"100\"}]}";
+
+        assertFalse(test(sent, sent, null));
+        assertFalse(test(sent, sent, " "));
+        assertTrue(test(sent, "{\"results\":[{\"cardToken\":\"tok-1\",\"sm\":\"200\"}]}", null));
+    }
+
+    @Test
+    void comparesWholeRowsWhenResultHasNoneOfBasicParams() {
+        String sent = "{\"results\":[{\"cardToken\":\"tok-1\"}]}";
+
+        assertFalse(test(sent, sent, "shopId"));
+        assertTrue(test(sent, "{\"results\":[{\"cardToken\":\"tok-2\"}]}", "shopId"));
+    }
+
+    @Test
+    void ignoresSpacesInBasicParams() {
+        String sent = "{\"results\":[{\"shopId\":\"s1\",\"currency\":\"RUB\",\"metric\":\"1\"}]}";
+        String current = "{\"results\":[{\"shopId\":\"s1\",\"currency\":\"RUB\",\"metric\":\"2\"}]}";
+
+        assertFalse(test(sent, current, "shopId, currency"));
+    }
+
+    private boolean test(String sentResult, String currentResult, String basicParams) {
+        Report lastReport = new Report();
+        lastReport.setResult(sentResult);
+        Report currentReport = new Report();
+        currentReport.setResult(currentResult);
+        var template = TestObjectsFactory.testNotificationTemplate(basicParams);
+        return changeQueryResultFilter.test(ReportModel.builder()
+                .previousReport(lastReport)
+                .currentReport(currentReport)
+                .notification(new Notification())
+                .notificationTemplate(template)
+                .build());
+    }
 }

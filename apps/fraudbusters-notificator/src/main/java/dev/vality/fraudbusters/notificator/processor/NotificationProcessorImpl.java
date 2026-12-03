@@ -72,6 +72,8 @@ public class NotificationProcessorImpl implements NotificationProcessor {
                 .notification(notification)
                 .notificationTemplate(notificationTemplateDao.getById(notification.getTemplateId()))
                 .currentReport(report)
+                // Frequency and "only new rows" checks compare against the last report that was sent.
+                .previousReport(reportNotificationDao.getLastSendById(notification.getId()))
                 .channel(channel)
                 .build();
     }
