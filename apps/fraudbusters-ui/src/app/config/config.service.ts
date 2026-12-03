@@ -8,6 +8,8 @@ export interface AppConfig {
     fbManagementEndpoint: string;
     pageSize: number;
     notificationChannelLimit?: number;
+    /** Username of the Telegram bot that sends notifications; shown when a Telegram channel is set up. */
+    telegramBotUsername?: string;
 }
 
 @Injectable()

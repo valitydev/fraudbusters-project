@@ -1,5 +1,6 @@
 {
     "fbManagementEndpoint": "https://api.empayre.com/fb-management/v1",
     "pageSize": 20,
-    "notificationChannelLimit": 100
+    "notificationChannelLimit": 100,
+    "telegramBotUsername": ""
 }

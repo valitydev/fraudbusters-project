@@ -86,10 +86,18 @@
                         type="text"
                         autocomplete="off"
                         required
-                        [placeholder]="destinationHelp.placeholder"
+                        [placeholder]="destinationPlaceholder"
                         aria-describedby="channel-destination-hint"
                     />
-                    <p id="channel-destination-hint">{{ destinationHelp.hint }}</p>
+                    <p id="channel-destination-hint">
+                        @if (isTelegram) { @if (telegramBot) { Telegram chat ID. Add
+                        <a [href]="'https://t.me/' + telegramBot" target="_blank" rel="noopener"
+                            >&#64;{{ telegramBot }}</a
+                        >
+                        to the group, or start a private chat with it, then enter the chat ID. } @else { Telegram chat
+                        ID. The bot must be a member of the chat, or the user must have started it. } } @else { Email
+                        addresses separated by commas. }
+                    </p>
                 </div>
             </div>
         </section>

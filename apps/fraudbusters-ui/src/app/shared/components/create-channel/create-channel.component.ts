@@ -16,13 +16,11 @@ import { finalize } from 'rxjs/operators';
 import { ChannelService } from './services/channel.service';
 import { Channel } from '../../../api/fb-management/swagger-codegen/model/channel';
 import { ChannelType } from '../../../api/fb-management/swagger-codegen/model/channelType';
+import { ConfigService } from '../../../config';
 
-const DESTINATION_HELP: Record<ChannelType, { placeholder: string; hint: string }> = {
-    mail: { placeholder: 'e.g. fraud@example.com, risk@example.com', hint: 'Email addresses separated by commas.' },
-    telegram: {
-        placeholder: 'e.g. -1001234567890',
-        hint: 'Telegram chat ID. The bot must be a member of the chat, or the user must have started it.',
-    },
+const DESTINATION_PLACEHOLDER: Record<ChannelType, string> = {
+    mail: 'e.g. fraud@example.com, risk@example.com',
+    telegram: 'e.g. -1001234567890',
 };
 
 /** Channel form with its page header, used by the New and Edit channel routes. */
@@ -43,19 +41,26 @@ export class CreateChannelComponent implements OnChanges {
 
     form = this.channelService.form;
     channelTypes = Object.values(ChannelType);
+    /** The bot to add to a Telegram chat, without the leading "@"; empty when the deployment does not set it. */
+    telegramBot = (this.configService.telegramBotUsername ?? '').trim().replace(/^@/, '');
 
     saving = false;
     error = '';
 
-    get destinationHelp() {
-        return DESTINATION_HELP[this.form.controls.type.value] ?? DESTINATION_HELP.mail;
+    get isTelegram() {
+        return this.form.controls.type.value === ChannelType.Telegram;
+    }
+
+    get destinationPlaceholder() {
+        return DESTINATION_PLACEHOLDER[this.form.controls.type.value] ?? DESTINATION_PLACEHOLDER.mail;
     }
 
     constructor(
         private router: Router,
         private channelService: ChannelService,
         private snackBar: MatSnackBar,
-        private cdr: ChangeDetectorRef
+        private cdr: ChangeDetectorRef,
+        private configService: ConfigService
     ) {}
 
     ngOnChanges({ channel }: SimpleChanges) {

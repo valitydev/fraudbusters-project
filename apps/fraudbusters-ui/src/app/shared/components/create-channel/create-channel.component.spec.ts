@@ -14,23 +14,35 @@ import { ConfigService } from '../../../config';
 describe('CreateChannelComponent', () => {
     let component: CreateChannelComponent;
     let http: HttpTestingController;
+    let config: { fbManagementEndpoint: string; pageSize: number; telegramBotUsername?: string };
+    let router: Router;
+    let snackBar: MatSnackBar;
+    let cdr: ChangeDetectorRef;
+
+    const createComponent = () =>
+        new CreateChannelComponent(
+            router,
+            new ChannelService(new FormBuilder(), TestBed.inject(NotificationsService)),
+            snackBar,
+            cdr,
+            TestBed.inject(ConfigService)
+        );
 
     beforeEach(() => {
+        config = { fbManagementEndpoint: '/api', pageSize: 20, telegramBotUsername: '@fb_test_bot' };
+        router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+        snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+        cdr = jasmine.createSpyObj<ChangeDetectorRef>('ChangeDetectorRef', ['markForCheck']);
         TestBed.configureTestingModule({
             providers: [
                 NotificationsService,
-                { provide: ConfigService, useValue: { fbManagementEndpoint: '/api', pageSize: 20 } },
+                { provide: ConfigService, useValue: config },
                 provideHttpClient(withInterceptorsFromDi()),
                 provideHttpClientTesting(),
             ],
         });
         http = TestBed.inject(HttpTestingController);
-        component = new CreateChannelComponent(
-            jasmine.createSpyObj<Router>('Router', ['navigate']),
-            new ChannelService(new FormBuilder(), TestBed.inject(NotificationsService)),
-            jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']),
-            jasmine.createSpyObj<ChangeDetectorRef>('ChangeDetectorRef', ['markForCheck'])
-        );
+        component = createComponent();
     });
 
     afterEach(() => http.verify());
@@ -39,10 +51,21 @@ describe('CreateChannelComponent', () => {
         expect(component.channelTypes).toEqual(['mail', 'telegram']);
     });
 
-    it('describes the destination for the selected type', () => {
-        expect(component.destinationHelp.hint).toContain('Email');
+    it('switches the destination placeholder with the selected type', () => {
+        expect(component.isTelegram).toBeFalse();
+        expect(component.destinationPlaceholder).toContain('@example.com');
         component.form.controls.type.setValue('telegram');
-        expect(component.destinationHelp.hint).toContain('Telegram chat ID');
+        expect(component.isTelegram).toBeTrue();
+        expect(component.destinationPlaceholder).toContain('-100');
+    });
+
+    it('takes the Telegram bot from the config without the leading @', () => {
+        expect(component.telegramBot).toBe('fb_test_bot');
+    });
+
+    it('leaves the Telegram bot empty when the config does not set it', () => {
+        delete config.telegramBotUsername;
+        expect(createComponent().telegramBot).toBe('');
     });
 
     it('saves a telegram channel with its type', () => {
