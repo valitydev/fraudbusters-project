@@ -59,10 +59,14 @@ export class NotificationsService {
     }
 
     getChannel(name: string): Observable<Channel> {
-        return this.http.get<Channel>(`${this.fbEndpoint}/channels/${name}`);
+        return this.http.get<Channel>(this.channelUrl(name));
     }
 
-    removeChannel(name: string): Observable<string> {
-        return this.http.delete(`${this.fbEndpoint}/channels/${name}`, { responseType: 'text' });
+    removeChannel(name: string): Observable<void> {
+        return this.http.delete<void>(this.channelUrl(name));
+    }
+
+    private channelUrl(name: string): string {
+        return `${this.fbEndpoint}/channels/channel/${encodeURIComponent(name)}`;
     }
 }

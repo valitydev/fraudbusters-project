@@ -1,5 +1,6 @@
 package dev.vality.fraudbusters.notificator.dao;
 
+import dev.vality.fraudbusters.notificator.dao.domain.enums.NotificationStatus;
 import dev.vality.fraudbusters.notificator.utils.TestObjectsFactory;
 import dev.vality.fraudbusters.notificator.dao.domain.tables.pojos.Notification;
 import dev.vality.fraudbusters.notificator.dao.domain.tables.records.NotificationRecord;
@@ -226,6 +227,7 @@ public class NotificationDaoTest {
         NotificationRecord notification3 = TestObjectsFactory.testNotificationRecord();
         notification3.setTemplateId(savedNotificationTemplate.getId());
         notification3.setName(notification3.getName() + notification1.getName());
+        notification3.setStatus(NotificationStatus.ARCHIVE);
         NotificationRecord notification4 = TestObjectsFactory.testNotificationRecord();
         notification4.setTemplateId(savedNotificationTemplate.getId());
         notification4.setName(notification4.getName() + notification1.getName() + notification4.getName());
@@ -245,14 +247,15 @@ public class NotificationDaoTest {
 
         FilterDto filter = new FilterDto();
         filter.setSearchFiled(notification1.getName());
+        filter.setSize(2L);
         List<Notification> all = notificationDao.getAll(filter);
 
-        assertEquals(4, all.size());
-        assertIterableEquals(List.of(notification1.getSubject(), notification2.getSubject(), notification3.getSubject(),
-                        notification4.getSubject()),
-                all.stream()
-                        .map(Notification::getSubject)
-                        .collect(Collectors.toList()));
+        assertIterableEquals(List.of(notification1.getName(), notification2.getName()),
+                all.stream().map(Notification::getName).toList());
+
+        filter.setContinuationId(all.getLast().getId());
+        assertIterableEquals(List.of(notification4.getName()),
+                notificationDao.getAll(filter).stream().map(Notification::getName).toList());
 
     }
 
