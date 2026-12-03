@@ -6,7 +6,6 @@ import dev.vality.fraudbusters.notificator.dao.domain.tables.records.Notificatio
 import dev.vality.fraudbusters.notificator.service.dto.FilterDto;
 import dev.vality.mapper.RecordRowMapper;
 import org.jooq.*;
-import org.jooq.impl.DSL;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Component;
@@ -70,20 +69,20 @@ public class NotificationDaoImpl extends AbstractDao implements NotificationDao 
     @Override
     public List<Notification> getAll(FilterDto filter) {
         String likeExpression = SqlFilterUtils.prepareSearchField(filter.getSearchFiled());
-        SelectWhereStep<NotificationRecord> select = getDslContext()
-                .selectFrom(NOTIFICATION);
-        SelectConnectByStep<NotificationRecord> where =
-                StringUtils.hasLength(likeExpression)
-                        ? select.where(NOTIFICATION.NAME.likeIgnoreCase(likeExpression)
-                        .or(NOTIFICATION.SUBJECT.likeIgnoreCase(likeExpression))
-                        .or(NOTIFICATION.CHANNEL.likeIgnoreCase(likeExpression)))
-                        : select
-                        .where(Objects.nonNull(filter.getContinuationId())
-                                ? NOTIFICATION.ID.greaterThan(filter.getContinuationId())
-                                : DSL.noCondition());
-        SelectForUpdateStep<NotificationRecord> query =
-                where.orderBy(NOTIFICATION.ID)
-                        .limit(filter.getSize());
+        Condition condition = NOTIFICATION.STATUS.ne(NotificationStatus.ARCHIVE);
+        if (Objects.nonNull(filter.getContinuationId())) {
+            condition = condition.and(NOTIFICATION.ID.gt(filter.getContinuationId()));
+        }
+        if (StringUtils.hasLength(likeExpression)) {
+            condition = condition.and(NOTIFICATION.NAME.likeIgnoreCase(likeExpression)
+                    .or(NOTIFICATION.SUBJECT.likeIgnoreCase(likeExpression))
+                    .or(NOTIFICATION.CHANNEL.likeIgnoreCase(likeExpression)));
+        }
+        var query = getDslContext()
+                .selectFrom(NOTIFICATION)
+                .where(condition)
+                .orderBy(NOTIFICATION.ID)
+                .limit(filter.getSize());
         return fetch(query, listRecordRowMapper);
     }
 
