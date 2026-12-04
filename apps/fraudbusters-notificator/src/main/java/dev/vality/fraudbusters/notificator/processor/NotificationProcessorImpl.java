@@ -72,6 +72,7 @@ public class NotificationProcessorImpl implements NotificationProcessor {
                 .notification(notification)
                 .notificationTemplate(notificationTemplateDao.getById(notification.getTemplateId()))
                 .currentReport(report)
+                .previousReport(reportNotificationDao.getLastSendById(notification.getId()))
                 .channel(channel)
                 .build();
     }

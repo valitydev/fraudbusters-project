@@ -4,6 +4,7 @@ import dev.vality.fraudbusters.notificator.AbstractIntegrationTest;
 import dev.vality.fraudbusters.notificator.config.TelegramNotificationBot;
 import dev.vality.fraudbusters.notificator.dao.ChannelDao;
 import dev.vality.fraudbusters.notificator.dao.ReportNotificationDao;
+import dev.vality.fraudbusters.notificator.dao.domain.enums.ReportStatus;
 import dev.vality.fraudbusters.notificator.dao.domain.tables.pojos.Channel;
 import dev.vality.fraudbusters.notificator.dao.domain.tables.pojos.Notification;
 import dev.vality.fraudbusters.notificator.dao.domain.tables.pojos.NotificationTemplate;
@@ -15,10 +16,13 @@ import dev.vality.fraudbusters.warehouse.Row;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.mockito.ArgumentCaptor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -60,6 +64,40 @@ class TelegramNotificationIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldShowQueryResultInMessageAndSendCsvWhenItFits() throws TelegramApiException {
+        ReportModel reportModel = createTestReportModel();
+        reportModel.getNotification().setSubject("Limits");
+        reportModel.getNotificationTemplate().setSkeleton("<>");
+        reportModel.getCurrentReport().setResult("{\"results\":[{\"cardToken\":\"tok-1\",\"sm\":\"4200000\"}]}");
+        ArgumentCaptor<SendMessage> sent = ArgumentCaptor.forClass(SendMessage.class);
+
+        notificationService.send(reportModel);
+
+        verify(telegramNotificationBot).execute(sent.capture());
+        verify(telegramNotificationBot).execute(any(SendDocument.class));
+        assertEquals("""
+                <b>Limits</b>
+                Rows: 1
+
+                <pre>cardToken       sm
+                ---------  -------
+                tok-1      4200000</pre>""", sent.getValue().getText());
+    }
+
+    @Test
+    void shouldNotSendWhenQueryFoundNothing() throws TelegramApiException {
+        ReportModel reportModel = createTestReportModel();
+        reportModel.getCurrentReport().setResult("{\"results\":[]}");
+
+        notificationService.send(reportModel);
+
+        verify(telegramNotificationBot, never()).execute(any(SendMessage.class));
+        verify(telegramNotificationBot, never()).execute(any(SendDocument.class));
+        assertEquals(ReportStatus.skipped, reportModel.getCurrentReport().getStatus());
+        verify(reportNotificationDao).insert(reportModel.getCurrentReport());
+    }
+
+    @Test
     void shouldHandleTelegramApiExceptionGracefully() throws TelegramApiException {
         // Given
         when(telegramNotificationBot.execute(any(SendMessage.class)))
@@ -82,6 +120,7 @@ class TelegramNotificationIntegrationTest extends AbstractIntegrationTest {
         NotificationTemplate template = TestObjectsFactory.testNotificationTemplate("shopId,currency");
         Channel channel = TestObjectsFactory.createChannel();
         Report currentReport = TestObjectsFactory.createReport();
+        currentReport.setResult("{\"results\":[{\"partyId\":\"test-party-123\",\"amount\":\"1500.00\"}]}");
         return ReportModel.builder()
                 .channel(channel)
                 .notificationTemplate(template)
