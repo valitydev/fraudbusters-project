@@ -19,42 +19,47 @@ public class TelegramReportFormatter {
     static final int MAX_LIST_VALUE = 64;
 
     private static final String SKELETON_PLACEHOLDER = "<>";
+    private static final String TABLE_RULE = "─";
+    private static final String EMPTY_VALUE = "—";
     private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
 
     public TelegramReport format(String subject, String description, List<Map<String, String>> rows) {
         List<Map<String, String>> result = rows == null ? List.of() : rows;
-        StringBuilder text = new StringBuilder("<b>").append(escape(subject)).append("</b>\n");
+        StringBuilder text = new StringBuilder("<b>").append(escape(subject)).append("</b>");
         String about = description == null ? "" : description.replace(SKELETON_PLACEHOLDER, "").strip();
         if (!about.isEmpty()) {
-            text.append(escape(about)).append('\n');
+            text.append('\n').append(escape(about));
         }
         if (result.isEmpty()) {
-            return new TelegramReport(text.append("No matching rows.").toString(), true);
+            return new TelegramReport(text.append("\nNo matching rows.").toString(), true);
         }
-        text.append("Rows: ").append(result.size()).append("\n\n");
+        if (result.size() > 1) {
+            text.append("\n<i>").append(result.size()).append(" rows</i>");
+        }
+        text.append("\n\n");
         int bodyBudget = MAX_PREVIEW_LENGTH - text.length();
 
         List<String> columns = columns(result);
         List<Integer> widths = tableWidths(columns, result);
         String body;
         int shown;
-        if (tableWidth(widths) <= MAX_TABLE_WIDTH) {
+        if (result.size() > 1 && tableWidth(widths) <= MAX_TABLE_WIDTH) {
             List<Boolean> numeric = columns.stream().map(column -> isNumeric(column, result)).toList();
+            final String bottom = tableRule(widths, "└", "┴", "┘");
             List<String> lines = new ArrayList<>();
+            lines.add(tableRule(widths, "┌", "┬", "┐"));
             lines.add(tableLine(columns, widths, numeric));
-            lines.add(String.join("  ", widths.stream().map("-"::repeat).toList()));
+            lines.add(tableRule(widths, "├", "┼", "┤"));
             shown = appendWithinBudget(lines, result.stream()
                     .map(row -> tableLine(values(columns, row), widths, numeric))
-                    .toList(), "\n", bodyBudget);
+                    .toList(), "\n", bodyBudget - bottom.length() - 1);
+            lines.add(bottom);
             body = "<pre>" + escape(String.join("\n", lines)) + "</pre>";
         } else {
-            List<String> blocks = new ArrayList<>();
-            List<String> rendered = new ArrayList<>();
-            for (int i = 0; i < result.size(); i++) {
-                rendered.add(listBlock(i + 1, columns, result.get(i)));
-            }
-            shown = appendWithinBudget(blocks, rendered, "\n\n", bodyBudget);
-            body = String.join("\n\n", blocks);
+            List<String> cards = new ArrayList<>();
+            shown = appendWithinBudget(cards, result.stream().map(row -> card(columns, row)).toList(), "\n",
+                    bodyBudget);
+            body = String.join("\n", cards);
         }
         text.append(body);
         boolean complete = shown == result.size();
@@ -79,13 +84,14 @@ public class TelegramReportFormatter {
         return shown;
     }
 
-    private String listBlock(int index, List<String> columns, Map<String, String> row) {
-        StringBuilder block = new StringBuilder("<b>#").append(index).append("</b>");
+    private String card(List<String> columns, Map<String, String> row) {
+        List<String> lines = new ArrayList<>();
         for (String column : columns) {
-            block.append('\n').append(escape(column)).append(": <code>")
-                    .append(escape(cut(value(row, column), MAX_LIST_VALUE))).append("</code>");
+            String value = value(row, column);
+            String shown = value.isEmpty() ? EMPTY_VALUE : cut(value, MAX_LIST_VALUE);
+            lines.add(escape(column) + ": <b>" + escape(shown) + "</b>");
         }
-        return block.toString();
+        return "<blockquote>" + String.join("\n", lines) + "</blockquote>";
     }
 
     private String tableLine(List<String> cells, List<Integer> widths, List<Boolean> numeric) {
@@ -95,7 +101,12 @@ public class TelegramReportFormatter {
             String padding = " ".repeat(widths.get(i) - cell.length());
             parts.add(numeric.get(i) ? padding + cell : cell + padding);
         }
-        return String.join("  ", parts).stripTrailing();
+        return "│ " + String.join(" │ ", parts) + " │";
+    }
+
+    private String tableRule(List<Integer> widths, String left, String middle, String right) {
+        List<String> segments = widths.stream().map(width -> TABLE_RULE.repeat(width + 2)).toList();
+        return left + String.join(middle, segments) + right;
     }
 
     private boolean isNumeric(String column, List<Map<String, String>> rows) {
@@ -116,7 +127,7 @@ public class TelegramReportFormatter {
     }
 
     private int tableWidth(List<Integer> widths) {
-        return widths.stream().mapToInt(Integer::intValue).sum() + 2 * (widths.size() - 1);
+        return widths.stream().mapToInt(Integer::intValue).sum() + 3 * widths.size() + 1;
     }
 
     private List<String> columns(List<Map<String, String>> rows) {

@@ -20,6 +20,8 @@ import java.io.ByteArrayInputStream;
 @RequiredArgsConstructor
 public class TelegramSenderServiceImpl implements TelegramSenderService {
 
+    private static final int MAX_CAPTION_LENGTH = 1024;
+
     private final TelegramNotificationBot telegramNotificationBot;
 
     @Override
@@ -28,19 +30,27 @@ public class TelegramSenderServiceImpl implements TelegramSenderService {
             log.info("Sending Telegram message for party: {}, claim: {}, to: {}",
                     message.getPartyId(), message.getClaimId(), message.getTo());
 
-            SendMessage sendMessage = new SendMessage();
-            sendMessage.setChatId(message.getTo()[0]);
-            sendMessage.setText(message.getContent());
-            sendMessage.setParseMode(ParseMode.HTML);
-            sendMessage.setDisableWebPagePreview(true);
-
-            telegramNotificationBot.execute(sendMessage);
+            String chatId = message.getTo()[0];
+            boolean asCaption = message.getAttachment() != null
+                    && message.getContent().length() <= MAX_CAPTION_LENGTH;
+            if (!asCaption) {
+                SendMessage sendMessage = new SendMessage();
+                sendMessage.setChatId(chatId);
+                sendMessage.setText(message.getContent());
+                sendMessage.setParseMode(ParseMode.HTML);
+                sendMessage.setDisableWebPagePreview(true);
+                telegramNotificationBot.execute(sendMessage);
+            }
             if (message.getAttachment() != null) {
                 SendDocument sendDocument = new SendDocument();
-                sendDocument.setChatId(message.getTo()[0]);
+                sendDocument.setChatId(chatId);
                 sendDocument.setDocument(
                         new InputFile(new ByteArrayInputStream(message.getAttachment().getContent().getBytes()),
                                 message.getAttachment().getFileName()));
+                if (asCaption) {
+                    sendDocument.setCaption(message.getContent());
+                    sendDocument.setParseMode(ParseMode.HTML);
+                }
                 telegramNotificationBot.execute(sendDocument);
             }
             return true;

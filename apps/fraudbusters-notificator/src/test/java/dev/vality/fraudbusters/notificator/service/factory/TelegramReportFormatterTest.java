@@ -32,28 +32,45 @@ class TelegramReportFormatterTest {
 
         assertEquals("""
                 <b>Limits</b>
-                Rows: 2
+                <i>2 rows</i>
 
-                <pre>cardToken       sm
-                ---------  -------
-                tok-1      4200000
-                token-22      15.5</pre>""", report.text());
+                <pre>┌───────────┬─────────┐
+                │ cardToken │      sm │
+                ├───────────┼─────────┤
+                │ tok-1     │ 4200000 │
+                │ token-22  │    15.5 │
+                └───────────┴─────────┘</pre>""", report.text());
         assertTrue(report.complete());
     }
 
     @Test
-    void rendersWideResultAsListAndEscapesHtml() {
+    void rendersSingleRowAsCardEvenWhenItIsNarrow() {
+        var report = formatter.format("Fingerprints", "<>", List.of(row("fingerprint", "fp-1", "cnt", "316", "t", "")));
+
+        assertEquals("""
+                <b>Fingerprints</b>
+
+                <blockquote>fingerprint: <b>fp-1</b>
+                cnt: <b>316</b>
+                t: <b>—</b></blockquote>""", report.text());
+        assertTrue(report.complete());
+    }
+
+    @Test
+    void rendersWideResultAsCardsAndEscapesHtml() {
         var report = formatter.format("Shops", "Shops <b>new</b> & old", List.of(
-                row("shopId", "shop-with-a-really-long-identifier", "partyId", "party-with-a-long-identifier")));
+                row("shopId", "shop-with-a-really-long-identifier", "partyId", "party-with-a-long-identifier"),
+                row("shopId", "second-shop-with-a-long-identifier", "partyId", "<party>")));
 
         assertEquals("""
                 <b>Shops</b>
                 Shops &lt;b&gt;new&lt;/b&gt; &amp; old
-                Rows: 1
+                <i>2 rows</i>
 
-                <b>#1</b>
-                shopId: <code>shop-with-a-really-long-identifier</code>
-                partyId: <code>party-with-a-long-identifier</code>""", report.text());
+                <blockquote>shopId: <b>shop-with-a-really-long-identifier</b>
+                partyId: <b>party-with-a-long-identifier</b></blockquote>
+                <blockquote>shopId: <b>second-shop-with-a-long-identifier</b>
+                partyId: <b>&lt;party&gt;</b></blockquote>""", report.text());
         assertTrue(report.complete());
     }
 
@@ -65,7 +82,7 @@ class TelegramReportFormatterTest {
         var report = formatter.format("Cards", null, rows);
 
         assertFalse(report.complete());
-        assertTrue(report.text().contains("Rows: 25"));
+        assertTrue(report.text().contains("<i>25 rows</i>"));
         assertTrue(report.text().contains("tok-9"));
         assertFalse(report.text().contains("tok-10"));
         assertTrue(report.text().endsWith("<i>Showing 10 of 25 rows. The full result is in the attached CSV.</i>"));
@@ -75,7 +92,7 @@ class TelegramReportFormatterTest {
     void longDescriptionReducesTheNumberOfRowsShown() {
         var rows = IntStream.range(0, 10).mapToObj(i -> row("value", "x".repeat(23) + i)).toList();
 
-        var report = formatter.format("Report", "a".repeat(2850), rows);
+        var report = formatter.format("Report", "a".repeat(2750), rows);
 
         assertFalse(report.complete());
         assertTrue(report.text().contains("<i>Showing 3 of 10 rows."));
