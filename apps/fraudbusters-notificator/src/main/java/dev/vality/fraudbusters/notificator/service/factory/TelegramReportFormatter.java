@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 public class TelegramReportFormatter {
 
     static final int MAX_ROWS = 10;
-    static final int MAX_BODY_LENGTH = 3000;
+    static final int MAX_PREVIEW_LENGTH = 3000;
     static final int MAX_TABLE_WIDTH = 40;
     static final int MAX_TABLE_CELL = 24;
     static final int MAX_LIST_VALUE = 64;
@@ -32,6 +32,7 @@ public class TelegramReportFormatter {
             return new TelegramReport(text.append("No matching rows.").toString(), true);
         }
         text.append("Rows: ").append(result.size()).append("\n\n");
+        int bodyBudget = MAX_PREVIEW_LENGTH - text.length();
 
         List<String> columns = columns(result);
         List<Integer> widths = tableWidths(columns, result);
@@ -44,7 +45,7 @@ public class TelegramReportFormatter {
             lines.add(String.join("  ", widths.stream().map("-"::repeat).toList()));
             shown = appendWithinBudget(lines, result.stream()
                     .map(row -> tableLine(values(columns, row), widths, numeric))
-                    .toList(), "\n");
+                    .toList(), "\n", bodyBudget);
             body = "<pre>" + escape(String.join("\n", lines)) + "</pre>";
         } else {
             List<String> blocks = new ArrayList<>();
@@ -52,7 +53,7 @@ public class TelegramReportFormatter {
             for (int i = 0; i < result.size(); i++) {
                 rendered.add(listBlock(i + 1, columns, result.get(i)));
             }
-            shown = appendWithinBudget(blocks, rendered, "\n\n");
+            shown = appendWithinBudget(blocks, rendered, "\n\n", bodyBudget);
             body = String.join("\n\n", blocks);
         }
         text.append(body);
@@ -64,12 +65,12 @@ public class TelegramReportFormatter {
         return new TelegramReport(text.toString(), complete);
     }
 
-    private int appendWithinBudget(List<String> target, List<String> rendered, String separator) {
+    private int appendWithinBudget(List<String> target, List<String> rendered, String separator, int budget) {
         int length = target.stream().mapToInt(line -> line.length() + separator.length()).sum();
         int shown = 0;
         for (String item : rendered) {
             length += item.length() + separator.length();
-            if (shown == MAX_ROWS || length > MAX_BODY_LENGTH) {
+            if (shown == MAX_ROWS || length > budget) {
                 break;
             }
             target.add(item);

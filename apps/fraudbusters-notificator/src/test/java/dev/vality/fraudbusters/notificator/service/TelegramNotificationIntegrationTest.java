@@ -64,7 +64,7 @@ class TelegramNotificationIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldShowQueryResultInMessageWithoutCsvWhenItFits() throws TelegramApiException {
+    void shouldShowQueryResultInMessageAndSendCsvWhenItFits() throws TelegramApiException {
         ReportModel reportModel = createTestReportModel();
         reportModel.getNotification().setSubject("Limits");
         reportModel.getNotificationTemplate().setSkeleton("<>");
@@ -74,7 +74,7 @@ class TelegramNotificationIntegrationTest extends AbstractIntegrationTest {
         notificationService.send(reportModel);
 
         verify(telegramNotificationBot).execute(sent.capture());
-        verify(telegramNotificationBot, never()).execute(any(SendDocument.class));
+        verify(telegramNotificationBot).execute(any(SendDocument.class));
         assertEquals("""
                 <b>Limits</b>
                 Rows: 1
@@ -92,6 +92,7 @@ class TelegramNotificationIntegrationTest extends AbstractIntegrationTest {
         notificationService.send(reportModel);
 
         verify(telegramNotificationBot, never()).execute(any(SendMessage.class));
+        verify(telegramNotificationBot, never()).execute(any(SendDocument.class));
         assertEquals(ReportStatus.skipped, reportModel.getCurrentReport().getStatus());
         verify(reportNotificationDao).insert(reportModel.getCurrentReport());
     }

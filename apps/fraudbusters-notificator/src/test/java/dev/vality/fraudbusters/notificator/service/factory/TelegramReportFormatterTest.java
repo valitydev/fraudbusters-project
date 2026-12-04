@@ -17,7 +17,7 @@ class TelegramReportFormatterTest {
     private final TelegramReportFormatter formatter = new TelegramReportFormatter();
 
     @Test
-    void reportsNoRowsWithoutAttachment() {
+    void reportsNoRowsAsComplete() {
         var report = formatter.format("> 4kk RUB by cardToken 90 days", "<>", List.of());
 
         assertEquals("<b>&gt; 4kk RUB by cardToken 90 days</b>\nNo matching rows.", report.text());
@@ -69,6 +69,16 @@ class TelegramReportFormatterTest {
         assertTrue(report.text().contains("tok-9"));
         assertFalse(report.text().contains("tok-10"));
         assertTrue(report.text().endsWith("<i>Showing 10 of 25 rows. The full result is in the attached CSV.</i>"));
+    }
+
+    @Test
+    void longDescriptionReducesTheNumberOfRowsShown() {
+        var rows = IntStream.range(0, 10).mapToObj(i -> row("value", "x".repeat(23) + i)).toList();
+
+        var report = formatter.format("Report", "a".repeat(2850), rows);
+
+        assertFalse(report.complete());
+        assertTrue(report.text().contains("<i>Showing 3 of 10 rows."));
     }
 
     @Test

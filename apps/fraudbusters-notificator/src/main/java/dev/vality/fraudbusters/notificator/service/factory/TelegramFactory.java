@@ -43,7 +43,7 @@ public class TelegramFactory {
                 .content(report.text())
                 .to(initRecipient(channel))
                 .subject(subject)
-                .attachment(report.complete() ? null : attachmentUtils.initAttachment(reportModel, subject))
+                .attachment(attachmentUtils.initAttachment(reportModel, subject))
                 .build());
     }
 
