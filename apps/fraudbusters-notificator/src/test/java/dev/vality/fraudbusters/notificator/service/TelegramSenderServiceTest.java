@@ -66,19 +66,31 @@ class TelegramSenderServiceTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldSendMessageWithAttachmentToTelegramChannel() throws TelegramSendException, TelegramApiException {
-        // Given
+    void shouldSendShortContentAsCaptionOfAttachment() throws TelegramSendException, TelegramApiException {
         Message message = createTestMessageWithAttachment();
-        when(telegramNotificationBot.execute(any(SendMessage.class))).thenReturn(null);
-        when(telegramNotificationBot.execute(any(SendDocument.class))).thenReturn(null);
+        ArgumentCaptor<SendDocument> sent = ArgumentCaptor.forClass(SendDocument.class);
 
-        // When
         boolean result = telegramSenderService.send(message);
 
-        // Then
+        assertTrue(result);
+        verify(telegramNotificationBot, never()).execute(any(SendMessage.class));
+        verify(telegramNotificationBot).execute(sent.capture());
+        assertEquals("Test message with attachment", sent.getValue().getCaption());
+        assertEquals(ParseMode.HTML, sent.getValue().getParseMode());
+    }
+
+    @Test
+    void shouldSendLongContentAsMessageFollowedByAttachment() throws TelegramSendException, TelegramApiException {
+        Message message = createTestMessageWithAttachment();
+        message.setContent("x".repeat(1025));
+        ArgumentCaptor<SendDocument> sent = ArgumentCaptor.forClass(SendDocument.class);
+
+        boolean result = telegramSenderService.send(message);
+
         assertTrue(result);
         verify(telegramNotificationBot, times(1)).execute(any(SendMessage.class));
-        verify(telegramNotificationBot, times(1)).execute(any(SendDocument.class));
+        verify(telegramNotificationBot).execute(sent.capture());
+        assertNull(sent.getValue().getCaption());
     }
 
     @Test
@@ -111,7 +123,7 @@ class TelegramSenderServiceTest extends AbstractIntegrationTest {
 
         assertEquals("Failed to send Telegram message", exception.getMessage());
         assertEquals(telegramException, exception.getCause());
-        verify(telegramNotificationBot, times(1)).execute(any(SendMessage.class));
+        verify(telegramNotificationBot, never()).execute(any(SendMessage.class));
         verify(telegramNotificationBot, times(1)).execute(any(SendDocument.class));
     }
 

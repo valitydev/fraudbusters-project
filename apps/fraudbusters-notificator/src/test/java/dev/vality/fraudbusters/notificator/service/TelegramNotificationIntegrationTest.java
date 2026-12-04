@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.telegram.telegrambots.meta.api.methods.ParseMode;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
@@ -52,7 +53,7 @@ class TelegramNotificationIntegrationTest extends AbstractIntegrationTest {
     @Test
     void shouldSendTelegramNotificationForFraudReport() throws TelegramApiException {
         // Given
-        when(telegramNotificationBot.execute(any(SendMessage.class))).thenReturn(null);
+        when(telegramNotificationBot.execute(any(SendDocument.class))).thenReturn(null);
 
         ReportModel reportModel = createTestReportModel();
 
@@ -60,28 +61,27 @@ class TelegramNotificationIntegrationTest extends AbstractIntegrationTest {
         notificationService.send(reportModel);
 
         // Then
-        verify(telegramNotificationBot, times(1)).execute(any(SendMessage.class));
+        verify(telegramNotificationBot, times(1)).execute(any(SendDocument.class));
     }
 
     @Test
-    void shouldShowQueryResultInMessageAndSendCsvWhenItFits() throws TelegramApiException {
+    void shouldSendShortResultAsCaptionOfCsv() throws TelegramApiException {
         ReportModel reportModel = createTestReportModel();
         reportModel.getNotification().setSubject("Limits");
         reportModel.getNotificationTemplate().setSkeleton("<>");
         reportModel.getCurrentReport().setResult("{\"results\":[{\"cardToken\":\"tok-1\",\"sm\":\"4200000\"}]}");
-        ArgumentCaptor<SendMessage> sent = ArgumentCaptor.forClass(SendMessage.class);
+        ArgumentCaptor<SendDocument> sent = ArgumentCaptor.forClass(SendDocument.class);
 
         notificationService.send(reportModel);
 
+        verify(telegramNotificationBot, never()).execute(any(SendMessage.class));
         verify(telegramNotificationBot).execute(sent.capture());
-        verify(telegramNotificationBot).execute(any(SendDocument.class));
         assertEquals("""
                 <b>Limits</b>
-                Rows: 1
 
-                <pre>cardToken       sm
-                ---------  -------
-                tok-1      4200000</pre>""", sent.getValue().getText());
+                <blockquote>cardToken: <b>tok-1</b>
+                sm: <b>4200000</b></blockquote>""", sent.getValue().getCaption());
+        assertEquals(ParseMode.HTML, sent.getValue().getParseMode());
     }
 
     @Test
@@ -100,7 +100,7 @@ class TelegramNotificationIntegrationTest extends AbstractIntegrationTest {
     @Test
     void shouldHandleTelegramApiExceptionGracefully() throws TelegramApiException {
         // Given
-        when(telegramNotificationBot.execute(any(SendMessage.class)))
+        when(telegramNotificationBot.execute(any(SendDocument.class)))
                 .thenThrow(new TelegramApiException("Channel not found"));
 
         ReportModel reportModel = createTestReportModel();
@@ -108,7 +108,7 @@ class TelegramNotificationIntegrationTest extends AbstractIntegrationTest {
         // When & Then - должно логировать ошибку, но не падать
         notificationService.send(reportModel);
 
-        verify(telegramNotificationBot, times(1)).execute(any(SendMessage.class));
+        verify(telegramNotificationBot, times(1)).execute(any(SendDocument.class));
     }
 
     private ReportModel createTestReportModel() {
